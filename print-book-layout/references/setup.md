@@ -1,6 +1,6 @@
 # Установка программ для сборки и проверки
 
-Устанавливайте инструменты в окружении, где работает агент. Для существующего книжного проекта используйте его инструмент вёрстки. Typst CLI нужен для исходников Typst и примера ниже. Poppler разбирает уже экспортированный PDF. Если типография требует PDF/X или специальный профиль печати, дополнительно нужен валидатор по её ТЗ. [Предпечатная проверка](preflight.md)
+Устанавливайте инструменты в окружении, где работает агент. Для существующего книжного проекта используйте его инструмент вёрстки. Typst CLI нужен для исходников Typst и примера ниже. Poppler разбирает уже экспортированный PDF. Для команды сборки с отчётом нужен Python 3.10 или новее. Если типография требует PDF/X или специальный профиль печати, дополнительно нужен валидатор по её ТЗ. [Предпечатная проверка](preflight.md)
 
 ## macOS
 
@@ -9,6 +9,8 @@
 ```sh
 brew install typst poppler
 ```
+
+Если `python3 --version` показывает версию ниже 3.10 или команда отсутствует, установите Python через `brew install python`. [Python для Homebrew](https://formulae.brew.sh/formula/python)
 
 Для преобразования Markdown при необходимости установите `brew install pandoc`. [Typst CLI](https://typst.app/open-source/) · [Poppler для Homebrew](https://formulae.brew.sh/formula/poppler) · [Установка Pandoc](https://pandoc.org/installing.html)
 
@@ -20,6 +22,8 @@ brew install typst poppler
 sudo apt update
 sudo apt install poppler-utils
 ```
+
+Для команды с отчётом установите `sudo apt install python3` и проверьте версию. Если репозиторий дистрибутива содержит более раннюю версию, используйте установленный в окружении Python 3.10 или новее. [Выпуски Python](https://www.python.org/downloads/)
 
 Для преобразования Markdown при необходимости установите `sudo apt install pandoc`. В других дистрибутивах ищите пакеты Typst и утилит Poppler в их менеджере пакетов. [Состав poppler-utils в Ubuntu](https://packages.ubuntu.com/jammy/all/poppler-utils/filelist) · [Установка Pandoc](https://pandoc.org/installing.html)
 
@@ -33,6 +37,8 @@ winget install --id Typst.Typst --exact
 
 Для Poppler на Windows x64 можно использовать Conda. В активном окружении выполните `conda install conda-forge::poppler`. Запускайте команды Poppler из этого же окружения. Если агент работает в Ubuntu через WSL, следуйте инструкции для Ubuntu внутри WSL. [Typst CLI](https://typst.app/open-source/) · [Poppler в conda-forge](https://anaconda.org/conda-forge/poppler) · [Установка WSL](https://learn.microsoft.com/en-us/windows/wsl/install)
 
+Для команды с отчётом установите Python 3.10 или новее. Если доступен Python Launcher, проверяйте версию командой `py -3 --version` и запускайте сборку через `py -3`. В активном окружении Conda можно использовать `python`. [Python в Windows](https://docs.python.org/3/using/windows.html)
+
 Для преобразования Markdown при необходимости установите `winget install --source winget --exact --id JohnMacFarlane.Pandoc`. [Установка Pandoc](https://pandoc.org/installing.html)
 
 ## Проверьте окружение
@@ -41,6 +47,7 @@ winget install --id Typst.Typst --exact
 
 ```sh
 typst --version
+python3 --version
 pdfinfo -v
 pdffonts -v
 pdfimages -v
@@ -49,4 +56,4 @@ typst compile print-book-layout/assets/sample-book.typ demo-book.pdf
 pdfinfo demo-book.pdf
 ```
 
-Первые пять команд показывают версии инструментов. Пример должен собраться в PDF из пяти страниц. Если команда не найдена, проверьте `PATH` или активное окружение, затем откройте новый терминал агента. Для преобразования Markdown убедитесь, что `pandoc --list-output-formats` показывает формат `typst`. Если этого формата нет, установите свежую версию Pandoc. [Ожидаемый результат примера](typst.md) · [Установка Pandoc](https://pandoc.org/installing.html)
+Команды с `--version` и `-v` показывают версии инструментов. На Windows с Python Launcher используйте `py -3 --version`. Минимальный пример должен собраться в PDF из пяти страниц. Если команда не найдена, проверьте `PATH` или активное окружение, затем откройте новый терминал агента. Для преобразования Markdown убедитесь, что `pandoc --list-output-formats` показывает формат `typst`. Если этого формата нет, установите свежую версию Pandoc. [Многоглавая сборка с отчётом](typst.md) · [Установка Pandoc](https://pandoc.org/installing.html)
