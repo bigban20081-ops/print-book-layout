@@ -43,6 +43,14 @@ python3 print-book-layout/scripts/build-book.py print-book-layout/assets/typst-s
 - [Лист приёмки печатного макета](print-book-layout/assets/review-sheet.md)
 - [Многоглавый шаблон Typst](print-book-layout/assets/typst-starter/book.typ)
 
+## Визуальная концепция и иллюстрации
+
+Скопируйте нужные шаблоны в проект. Порядок работы от пробного разворота до проверки выбранного файла в PDF описан в [процессе утверждения иллюстраций](print-book-layout/references/illustration-approval.md).
+
+- [Визуальная концепция книги](print-book-layout/assets/visual-brief.md)
+- [Карточка эталона персонажа](print-book-layout/assets/character-reference.md)
+- [Реестр иллюстраций и версий](print-book-layout/assets/illustration-register.md)
+
 ## Размещение на GitHub
 
 Используйте содержимое этой папки как корень отдельного репозитория. Достаточно опубликовать этот README и каталог `print-book-layout/`. Для открытой публикации укажите условия использования, выбранные владельцем материалов.
