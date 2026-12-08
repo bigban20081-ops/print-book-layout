@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "entry": "book.typ",
+  "trim_mm": [
+    145,
+    210
+  ],
+  "expected_pages": 5,
+  "font_prefixes": [
+    "LibertinusSerif"
+  ],
+  "chapters": [
+    "chapters/pier.typ",
+    "chapters/notebook.typ"
+  ],
+  "files": [
+    {
+      "path": "book.typ",
+      "version": "demo-v1",
+      "sha256": "f59b7f6bee1f0d5243fb0a69dbb0c3663d1cd19af07857705fa104630cba64e7"
+    },
+    {
+      "path": "front-matter.typ",
+      "version": "demo-v1",
+      "sha256": "1cf81c83517eea9d9e69ae5e04d7b857a943e01569d2a1c01f01a3f3838626ef"
+    },
+    {
+      "path": "styles.typ",
+      "version": "demo-v1",
+      "sha256": "9c68f54f193d7b5ba88f41c8ec2942c3f90f11a285f78d7ad5074f6c763b00ea"
+    },
+    {
+      "path": "chapters/pier.typ",
+      "version": "demo-v1",
+      "sha256": "4be1caee0bb7f02222492a01697eef9f297d1bc0bb5245b71f81fb0d0ddb965a"
+    },
+    {
+      "path": "chapters/notebook.typ",
+      "version": "demo-v1",
+      "sha256": "0c1cd31eeb54871942273d9894f68396ffad80ab5ddfbf64e995efc1d42e65d7"
+    }
+  ],
+  "reviews": [
+    {
+      "name": "Визуальная приёмка",
+      "status": "pending",
+      "note": "Заполните для конкретной книги после просмотра PDF."
+    }
+  ]
+}

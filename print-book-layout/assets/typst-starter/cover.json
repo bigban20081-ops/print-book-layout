@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "entry": "cover.typ",
+  "trim_mm": [
+    145,
+    210
+  ],
+  "expected_pages": 1,
+  "font_prefixes": [
+    "LibertinusSerif"
+  ],
+  "chapters": [],
+  "files": [
+    {
+      "path": "cover.typ",
+      "version": "demo-v1",
+      "sha256": "1669baab278420969c55cd0fe3bf1709104bfba35b2d3433e85b1887dbd810e4"
+    }
+  ],
+  "reviews": [
+    {
+      "name": "Визуальная приёмка",
+      "status": "pending",
+      "note": "Заполните для конкретной книги после просмотра PDF."
+    }
+  ]
+}

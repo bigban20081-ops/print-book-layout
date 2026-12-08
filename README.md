@@ -1,6 +1,6 @@
 # Print Book Layout
 
-Скилл для агентов, которые верстают печатные книги или проверяют готовый макет. Он подходит для прозы, иллюстрированных детских книг и изданий со сносками, таблицами или указателями. Скилл работает с существующим инструментом вёрстки. Для нового проекта есть многоглавый шаблон Typst и команда сборки с проверкой готового PDF.
+Скилл для агентов, которые верстают печатные книги или проверяют готовый макет. Он подходит для прозы, иллюстрированных детских книг и изданий со сносками, таблицами или указателями. Для нового проекта есть шаблоны блока и обложки, редакторские формы и команда сборки Typst с проверкой утверждённых входов и готового PDF.
 
 ## Установка
 
@@ -16,7 +16,7 @@ cp -R print-book-layout ~/.agents/skills/
 
 ## Необходимые программы
 
-- **Typst CLI** для сборки макета Typst и демонстрационного примера.
+- **Typst CLI 0.15+** для сборки с манифестом и демонстрационного примера.
 - **Poppler** для просмотра параметров и рендера итогового PDF. Пакет должен включать `pdfinfo`, `pdffonts`, `pdfimages` и `pdftoppm`.
 - **Python 3.10+** для команды сборки с отчётом.
 - **Pandoc** — по желанию, если нужно преобразовать Markdown в Typst.
@@ -25,13 +25,14 @@ cp -R print-book-layout ~/.agents/skills/
 
 ## Первый запуск
 
-Соберите пример из корня скачанного репозитория. Папка `book-demo-output` должна быть новой.
+Из корня скачанного репозитория создайте первый проект и соберите пример по манифесту.
 
 ```sh
-python3 print-book-layout/scripts/build-book.py print-book-layout/assets/typst-starter/book.typ --output-dir book-demo-output --trim-mm 145 210 --expected-pages 5 --font-prefix LibertinusSerif
+python3 print-book-layout/scripts/init-book.py my-book
+python3 print-book-layout/scripts/build-book.py --manifest my-book/book.json --output-dir my-book/build/proof
 ```
 
-На Windows с Python Launcher используйте `py -3` вместо `python3`. В выходной папке появятся `book.pdf`, рендеры страниц, `report.md` для просмотра и `report.json` для автоматизации. Подробности и параметры проверки описаны в [рецепте Typst](print-book-layout/references/typst.md).
+На Windows с Python Launcher используйте `py -3` вместо `python3`. В выходной папке появятся `book.pdf`, рендеры страниц, `report.md` и `report.json`. Чтобы собрать свой макет, обновите [список входов и настроек](print-book-layout/references/build-manifest.md) после согласования файлов. Для пробы обложки используйте `my-book/cover.json` и отдельный выходной каталог.
 
 Для работы с агентом можно использовать такой запрос:
 
@@ -39,6 +40,8 @@ python3 print-book-layout/scripts/build-book.py print-book-layout/assets/typst-s
 
 - [Инструкция агента](print-book-layout/SKILL.md)
 - [Редакторский чек-лист главы перед вёрсткой](print-book-layout/assets/chapter-editorial-checklist.md)
+- [Лист фактчекинга](print-book-layout/assets/fact-check.md)
+- [Хьюменайзер для русскоязычной рукописи](print-book-layout/references/humanizing-ru.md)
 - [Шаблон производственного брифа](print-book-layout/assets/print-brief.md)
 - [Развороты иллюстрированной книги](print-book-layout/references/illustrated-narrative.md)
 - [Лист приёмки печатного макета](print-book-layout/assets/review-sheet.md)

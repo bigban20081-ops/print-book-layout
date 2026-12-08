@@ -11,6 +11,13 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
+from urllib.parse import quote
+
+if __name__ == "__main__" and sys.version_info < (3, 10):
+    raise SystemExit("Для сборки нужен Python 3.10 или новее. Проверь версию командой python3 --version.")
+
+from book_manifest import ManifestError, load_manifest, verify_chapters, verify_dependencies, verify_files
 
 
 TRIM_TOLERANCE_MM = 0.1
@@ -58,10 +65,11 @@ def font_prefix(value):
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Собрать книгу Typst и проверить итоговый PDF.")
-    parser.add_argument("source", type=Path, help="входной файл book.typ")
+    parser.add_argument("source", nargs="?", type=Path, help="входной файл book.typ для пробной сборки")
+    parser.add_argument("--manifest", type=Path, help="манифест утверждённых входов и настроек сборки")
     parser.add_argument("--output-dir", required=True, type=Path, help="новый каталог результатов")
     parser.add_argument(
-        "--trim-mm", required=True, nargs=2, type=positive_number, metavar=("WIDTH", "HEIGHT"),
+        "--trim-mm", nargs=2, type=positive_number, metavar=("WIDTH", "HEIGHT"),
         help=f"обрезной формат в мм, допуск ±{TRIM_TOLERANCE_MM} мм по каждой оси",
     )
     parser.add_argument("--expected-pages", type=positive_int, help="ожидаемое число страниц PDF")
@@ -70,7 +78,13 @@ def parse_arguments():
         help="разрешённый префикс PostScript-имени, можно указать несколько раз",
     )
     parser.add_argument("--min-ppi", type=positive_int, help="минимальный эффективный PPI по обеим осям растра")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.manifest is not None:
+        if args.source is not None or any((args.trim_mm, args.expected_pages, args.font_prefix, args.min_ppi)):
+            parser.error("с --manifest не указывай файл .typ и параметры проверки: они заданы в манифесте")
+    elif args.source is None or args.trim_mm is None:
+        parser.error("укажи --manifest или файл .typ и --trim-mm для пробной сборки")
+    return args
 
 
 def run(*arguments, cwd=None):
@@ -88,13 +102,26 @@ def run(*arguments, cwd=None):
     return result
 
 
-def compile_book(source, pdf):
+def compile_book(source, pdf, root=None, deps_path=None):
     if not source.is_file() or source.suffix.lower() != ".typ":
         raise CheckError(f"Входной файл .typ не найден: {source}")
+    if root is None:
+        root = source.parent
+    arguments = ["typst", "compile", "--root", str(root)]
+    if deps_path is not None:
+        arguments.extend(("--deps", str(deps_path), "--deps-format", "json"))
     version = run("typst", "--version").stdout.strip()
-    result = run("typst", "compile", "--root", str(source.parent), str(source), str(pdf), cwd=source.parent)
+    result = run(*arguments, str(source), str(pdf), cwd=root)
     diagnostics = "\n".join(output.strip() for output in (result.stdout, result.stderr) if output.strip())
     return Check("pass", f"{version} собрал book.pdf.", {"version": version, "diagnostics": diagnostics})
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for data in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(data)
+    return digest.hexdigest()
 
 
 def read_pdf(pdf):
@@ -103,10 +130,6 @@ def read_pdf(pdf):
     version = re.search(r"^PDF version:\s*(\S+)", info, re.MULTILINE)
     if not pages or int(pages[1]) < 1:
         raise CheckError("pdfinfo не подтвердил наличие страниц в book.pdf.")
-    digest = hashlib.sha256()
-    with pdf.open("rb") as stream:
-        for data in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(data)
     poppler_version = None
     try:
         version_output = run("pdfinfo", "-v")
@@ -119,7 +142,7 @@ def read_pdf(pdf):
     return Check(
         "pass", f"PDF читается, страниц: {pages[1]}.",
         {"pages": int(pages[1]), "pdf_version": version[1] if version else None,
-         "sha256": digest.hexdigest(), "poppler_version": poppler_version},
+         "sha256": sha256(pdf), "poppler_version": poppler_version},
     )
 
 
@@ -263,39 +286,148 @@ def render_pages(pdf, output, page_count):
 def record(checks, key, inspect, *arguments):
     try:
         checks[key] = inspect(*arguments)
-    except (CheckError, OSError) as error:
+    except (CheckError, ManifestError, OSError) as error:
         checks[key] = Check("fail", str(error))
     return checks[key]
 
 
-def inspect_book(checks, args, source, pdf):
-    if record(checks, "compile", compile_book, source, pdf).status != "pass":
-        return
+def inspect_pdf(checks, pdf, trim_mm, expected_pages, font_prefixes, min_ppi):
     pdf_info = record(checks, "pdf", read_pdf, pdf)
     if pdf_info.status != "pass":
         return
     pages = pdf_info.details["pages"]
-    record(checks, "page_count", check_page_count, pages, args.expected_pages)
-    record(checks, "trim", check_trim, pdf, pages, args.trim_mm)
-    record(checks, "fonts", check_fonts, pdf, args.font_prefix)
+    record(checks, "page_count", check_page_count, pages, expected_pages)
+    record(checks, "trim", check_trim, pdf, pages, trim_mm)
+    record(checks, "fonts", check_fonts, pdf, font_prefixes)
     raster = record(checks, "raster_inventory", inventory_rasters, pdf)
     if raster.status == "pass":
-        record(checks, "image_resolution", check_resolution, raster.details["images"], args.min_ppi)
+        record(checks, "image_resolution", check_resolution, raster.details["images"], min_ppi)
     record(checks, "renders", render_pages, pdf, pdf.parent, pages)
+
+
+def check_approved_files(manifest):
+    details = verify_files(manifest)
+    return Check("pass", f"Версии и SHA-256 подтверждены для {len(manifest.files)} файлов.", details)
+
+
+def check_actual_dependencies(manifest, dependencies):
+    details = verify_dependencies(manifest, dependencies, manifest.root)
+    return Check("pass", "Фактические входы Typst точно совпадают со списком манифеста.", details)
+
+
+def check_chapter_order(manifest):
+    result = run("typst", "eval", "--root", str(manifest.root), "--in", str(manifest.entry),
+                 "query(<book-chapter>).map(item => item.value)", cwd=manifest.root)
+    try:
+        observed = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        raise CheckError("Typst не вернул читаемый список меток <book-chapter>.") from None
+    details = verify_chapters(manifest, observed)
+    return Check("pass", f"Подтверждён порядок глав по меткам Typst. Глав: {len(manifest.chapters)}.", details)
+
+
+def check_unchanged_inputs(manifest, identity):
+    if sha256(Path(identity["path"])) != identity["sha256"]:
+        raise CheckError("Манифест изменился во время сборки. Запусти сборку заново.")
+    details = verify_files(manifest)
+    return Check("pass", "Манифест и версии файлов сохранили SHA-256 после сборки и проверки порядка.", details)
+
+
+def compile_approved_book(checks, manifest, identity, pdf):
+    if record(checks, "files_before", check_approved_files, manifest).status != "pass":
+        return False
+    try:
+        with tempfile.TemporaryDirectory(prefix=".locked-", dir=pdf.parent) as directory:
+            candidate = Path(directory) / "book.pdf"
+            dependencies = Path(directory) / "dependencies.json"
+            if record(checks, "compile", compile_book,
+                      manifest.entry, candidate, manifest.root, dependencies).status != "pass":
+                return False
+            if record(checks, "dependencies", check_actual_dependencies, manifest, dependencies).status != "pass":
+                return False
+            if record(checks, "chapter_order", check_chapter_order, manifest).status != "pass":
+                return False
+            if record(checks, "files_after", check_unchanged_inputs, manifest, identity).status != "pass":
+                return False
+            candidate.replace(pdf)
+    except OSError as error:
+        checks["compile"] = Check("fail", f"Не удалось сохранить подтверждённый PDF: {error}")
+        return False
+    return True
+
+
+def inspect_with_manifest(checks, path, pdf):
+    identity = {"path": str(path.absolute()), "sha256": None}
+    try:
+        identity["sha256"] = sha256(path)
+        manifest = load_manifest(path)
+        if sha256(path) != identity["sha256"]:
+            raise CheckError("Манифест изменился при чтении. Запусти сборку заново.")
+    except (ManifestError, CheckError, OSError, RuntimeError) as error:
+        checks["manifest"] = Check("fail", str(error))
+        return None, identity, []
+    checks["manifest"] = Check("pass", "Манифест прочитан. Параметры проверки зафиксированы.", identity)
+    if compile_approved_book(checks, manifest, identity, pdf):
+        inspect_pdf(checks, pdf, manifest.trim_mm, manifest.expected_pages, manifest.font_prefixes, manifest.min_ppi)
+    reviews = []
+    report_directory = pdf.parent.resolve()
+    for review in manifest.reviews:
+        entry = dict(review)
+        if review.get("path"):
+            target = manifest.root / review["path"]
+            try:
+                relative = Path(os.path.relpath(target, report_directory)).as_posix()
+            except ValueError:
+                entry["link"] = target.as_uri()
+            else:
+                entry["link"] = quote(relative)
+        reviews.append(entry)
+    return str(manifest.entry), identity, reviews
+
+
+def inspect_draft(checks, args, pdf):
+    source = args.source.absolute()
+    try:
+        source = source.resolve()
+    except (OSError, RuntimeError) as error:
+        checks["compile"] = Check("fail", f"Не удалось определить путь к исходнику: {error}")
+        return str(source)
+    if record(checks, "compile", compile_book, source, pdf).status == "pass":
+        inspect_pdf(checks, pdf, args.trim_mm, args.expected_pages, args.font_prefix, args.min_ppi)
+    return str(source)
+
+
+def table_cell(text):
+    return " ".join(text.splitlines()).replace("|", "\\|")
 
 
 def write_reports(output, report, labels):
     (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     lines = ["# Отчёт по сборке книги", "", f"Автоматические проверки — **{report['status']}**.", ""]
+    if report["manifest"]:
+        lines += ["Режим — сборка по манифесту.", ""]
+        if report["manifest"]["sha256"]:
+            lines += [f"SHA-256 манифеста — `{report['manifest']['sha256']}`", ""]
+    else:
+        lines += ["Режим — пробная сборка. Проверки ограничены техническими параметрами PDF.", ""]
     if report["pdf_sha256"]:
         lines += [f"PDF — `book.pdf`", f"SHA-256 — `{report['pdf_sha256']}`", ""]
     lines += ["| Проверка | Статус | Результат |", "| --- | --- | --- |"]
     diagnostics = report["checks"]["compile"]["details"].get("diagnostics")
     for key, check in report["checks"].items():
-        summary = " ".join(check["summary"].splitlines()).replace("|", "\\|")
+        summary = table_cell(check["summary"])
         lines.append(f"| {labels[key]} | {check['status']} | {summary} |")
     if diagnostics:
         lines += ["", "## Диагностика Typst", "", *("    " + line for line in diagnostics.splitlines())]
+    if report["reviews"]:
+        review_labels = {"pass": "Пройдено", "pending": "Открыто", "not_applicable": "Неприменимо"}
+        lines += ["", "## Ручная приёмка по манифесту", "",
+                  "Статусы внесены в манифест вручную. Допуск в печать согласуется отдельно.", "",
+                  "| Этап | Статус | Подтверждение | Примечание |", "| --- | --- | --- | --- |"]
+        for review in report["reviews"]:
+            evidence = f"[Документ]({review['link']})" if review.get("link") else ""
+            lines.append(f"| {table_cell(review['name'])} | {review_labels[review['status']]} | "
+                         f"{evidence} | {table_cell(review.get('note', ''))} |")
     lines += ["", "Фактические измерения по страницам и ресурсам сохранены в [report.json](report.json)."]
     (output / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -311,8 +443,20 @@ def main():
     except OSError as error:
         print(f"Не удалось создать каталог отчёта: {error}", file=sys.stderr)
         return 1
-    labels = {
-        "compile": "Сборка Typst",
+    labels = {}
+    if args.manifest is not None:
+        labels.update({
+            "manifest": "Манифест сборки",
+            "files_before": "Утверждённые версии и SHA-256 до сборки",
+        })
+    labels["compile"] = "Сборка Typst"
+    if args.manifest is not None:
+        labels.update({
+            "dependencies": "Фактические входы Typst",
+            "chapter_order": "Порядок глав",
+            "files_after": "Целостность манифеста и входов после сборки",
+        })
+    labels.update({
         "pdf": "Чтение PDF",
         "page_count": "Количество страниц",
         "trim": "Обрезной формат",
@@ -322,20 +466,20 @@ def main():
         "renders": "Рендеры страниц",
         "visual_review": "Визуальная приёмка",
         "pdf_x": "PDF/X и параметры типографии",
-    }
+    })
     checks = {key: Check("skipped", "Пропущено после ошибки предыдущего этапа.") for key in labels}
     checks["visual_review"] = Check("skipped", "Просмотри готовый PDF и развороты вручную.")
     checks["pdf_x"] = Check("skipped", "Для приёмки по ТЗ используй согласованный с типографией валидатор.")
-    source = args.source.absolute()
-    try:
-        source = source.resolve()
-    except (OSError, RuntimeError) as error:
-        checks["compile"] = Check("fail", f"Не удалось определить путь к исходнику: {error}")
+    pdf = output / "book.pdf"
+    if args.manifest is not None:
+        source, manifest_info, reviews = inspect_with_manifest(checks, args.manifest, pdf)
     else:
-        inspect_book(checks, args, source, output / "book.pdf")
+        source = inspect_draft(checks, args, pdf)
+        manifest_info, reviews = None, []
     status = "fail" if any(check.status == "fail" for check in checks.values()) else "pass"
     report = {
-        "status": status, "source": str(source), "command": [sys.executable, *sys.argv],
+        "status": status, "source": source, "command": [sys.executable, *sys.argv],
+        "manifest": manifest_info, "reviews": reviews,
         "pdf_sha256": checks["pdf"].details.get("sha256"),
         "checks": {key: asdict(check) for key, check in checks.items()},
     }
