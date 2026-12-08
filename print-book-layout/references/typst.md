@@ -15,7 +15,7 @@ pdffonts build/proof.pdf
 pdftoppm -r 120 -png build/proof.pdf build/page
 ```
 
-Для сборки нужен Typst CLI. Для последних трёх команд нужен Poppler. В демо используется шрифт Libertinus Serif из дистрибутива Typst.
+Для сборки нужен Typst CLI. Для последних трёх команд нужен Poppler. В демо используется шрифт Libertinus Serif из дистрибутива Typst. [Установка программ](setup.md)
 
 | Страница PDF | Что должно быть видно | Фолио |
 | --- | --- | --- |

@@ -17,7 +17,9 @@ PDF/X, выходной профиль и правила цветоделени�
 
 ### Быстрая диагностика с Poppler
 
-Из каталога с проверяемым PDF:
+Если команды ещё недоступны, установите [утилиты Poppler](setup.md).
+
+Из каталога с проверяемым PDF. Для каждого прогона укажи новый каталог рендера.
 
 ```sh
 pdfinfo "interior.pdf"
@@ -25,8 +27,7 @@ pdfinfo "interior.pdf"
 pdfinfo -f 1 -l 12 -box "interior.pdf"
 pdffonts "interior.pdf"
 pdfimages -list "interior.pdf"
-mkdir -p qa-pages
-pdftoppm -r 120 -png "interior.pdf" qa-pages/page
+mkdir qa-pages && pdftoppm -r 120 -png "interior.pdf" qa-pages/page
 ```
 
 В `pdffonts` сверяй столбцы `emb` и `sub`, в `pdfimages` — `x-ppi` и `y-ppi`. `pdfinfo` может показывать значения рамок, унаследованные по умолчанию. Если ТЗ требует явные рамки, проверь их наличие валидатором. Эти команды дают диагностику, а соответствие PDF/X, покрытие краской и overprint проверяются отдельно.
