@@ -20,6 +20,8 @@ cp -R print-book-layout ~/.agents/skills/
 
 - [Инструкция агента](print-book-layout/SKILL.md)
 - [Шаблон производственного брифа](print-book-layout/assets/print-brief.md)
+- [Развороты иллюстрированной книги](print-book-layout/references/illustrated-narrative.md)
+- [Лист приёмки печатного макета](print-book-layout/assets/review-sheet.md)
 - [Команды сборки примера Typst](print-book-layout/references/typst.md)
 
 ## Размещение на GitHub
