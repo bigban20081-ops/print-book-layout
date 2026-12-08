@@ -38,6 +38,7 @@ python3 print-book-layout/scripts/build-book.py print-book-layout/assets/typst-s
 > Используй $print-book-layout. Подготовь из этих глав и иллюстраций макет печатной книги. Сверь параметры с ТЗ типографии, собери пробные страницы и проверь итоговый PDF. В отчёте перечисли результаты и открытые вопросы.
 
 - [Инструкция агента](print-book-layout/SKILL.md)
+- [Редакторский чек-лист главы перед вёрсткой](print-book-layout/assets/chapter-editorial-checklist.md)
 - [Шаблон производственного брифа](print-book-layout/assets/print-brief.md)
 - [Развороты иллюстрированной книги](print-book-layout/references/illustrated-narrative.md)
 - [Лист приёмки печатного макета](print-book-layout/assets/review-sheet.md)
