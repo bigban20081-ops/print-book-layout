@@ -39,6 +39,9 @@ class ManifestBuildTests(unittest.TestCase):
             "version": "test-version",
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         })
+        self.write_manifest()
+
+    def write_manifest(self):
         self.config.write_text(json.dumps(self.manifest, ensure_ascii=False), encoding="utf-8")
 
     def build(self, output_name):
@@ -82,6 +85,67 @@ class ManifestBuildTests(unittest.TestCase):
         entry.write_text(text, encoding="utf-8")
         self.pin(entry)
         self.assert_rejected("chapter_order")
+
+    def test_pdf_acceptance_requires_a_matching_hash_in_the_review(self):
+        entry = self.project / "book.typ"
+        entry.write_text(
+            "#set document(date: none)\n" + entry.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        self.pin(entry)
+        process, output, report = self.build("baseline")
+        self.assertEqual(process.returncode, 0, report)
+        digest = hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest()
+        self.assertEqual(report["pdf_sha256"], digest)
+
+        review = self.project / "review.md"
+        line = f"PDF-SHA-256 = {digest}\n"
+        review.write_text(f"# Приёмка PDF\n\n{line}", encoding="utf-8")
+        self.manifest["reviews"] = [{
+            "name": "Визуальная приёмка",
+            "scope": "pdf",
+            "status": "pass",
+            "path": "review.md",
+        }]
+        self.write_manifest()
+
+        process, _, report = self.build("approved")
+        self.assertEqual(process.returncode, 0, report)
+        self.assertEqual(report["checks"]["pdf_acceptance"]["status"], "pass")
+        self.assertEqual(report["reviews"][0]["status"], "pass")
+
+        self.assertNotEqual(digest, "0" * 64)
+        invalid_records = {
+            "wrong_hash": f"PDF-SHA-256 = {'0' * 64}\n",
+            "missing_hash": "",
+            "duplicate_hash": line * 2,
+        }
+        for case, record in invalid_records.items():
+            with self.subTest(case=case):
+                review.write_text(f"# Приёмка PDF\n\n{record}", encoding="utf-8")
+                process, output, report = self.build(case)
+                self.assertEqual(process.returncode, 1, report)
+                self.assertEqual(report["status"], "fail")
+                self.assertEqual(report["checks"]["pdf_acceptance"]["status"], "fail")
+                self.assertEqual(report["reviews"][0]["status"], "fail")
+                self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
+
+    @unittest.skipUnless(shutil.which("pdftotext"), "requires pdftotext")
+    def test_starter_has_no_blank_pages_between_chapters(self):
+        process, output, report = self.build("pagination")
+        self.assertEqual(process.returncode, 0, report)
+        self.assertEqual(report["checks"]["page_count"]["details"]["actual"], 4)
+        text = subprocess.check_output(
+            ["pdftotext", "-layout", str(output / "book.pdf"), "-"],
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+        )
+        pages = text.removesuffix("\f").split("\f")
+        self.assertEqual(len(pages), 4)
+        self.assertTrue(all(page.strip() for page in pages))
+        self.assertIn("Пустой причал", pages[2])
+        self.assertIn("Вторая запись", pages[3])
 
 
 if __name__ == "__main__":

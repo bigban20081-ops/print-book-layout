@@ -33,6 +33,7 @@ def main():
             "character-reference.md",
             "illustration-register.md",
             "review-sheet.md",
+            "pdf-acceptance.md",
         ):
             shutil.copyfile(assets / form, review / form)
     except OSError as error:

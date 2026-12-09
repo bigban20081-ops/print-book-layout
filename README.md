@@ -45,6 +45,7 @@ python3 print-book-layout/scripts/build-book.py --manifest my-book/book.json --o
 - [Шаблон производственного брифа](print-book-layout/assets/print-brief.md)
 - [Развороты иллюстрированной книги](print-book-layout/references/illustrated-narrative.md)
 - [Лист приёмки печатного макета](print-book-layout/assets/review-sheet.md)
+- [Лист визуальной приёмки конкретного PDF](print-book-layout/assets/pdf-acceptance.md)
 - [Многоглавый шаблон Typst](print-book-layout/assets/typst-starter/book.typ)
 
 ## Визуальная концепция и иллюстрации

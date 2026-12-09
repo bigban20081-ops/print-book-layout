@@ -5,7 +5,7 @@
     145,
     210
   ],
-  "expected_pages": 5,
+  "expected_pages": 4,
   "font_prefixes": [
     "LibertinusSerif"
   ],
@@ -16,8 +16,8 @@
   "files": [
     {
       "path": "book.typ",
-      "version": "demo-v1",
-      "sha256": "f59b7f6bee1f0d5243fb0a69dbb0c3663d1cd19af07857705fa104630cba64e7"
+      "version": "demo-v2",
+      "sha256": "24aebaee45b9b7eccff8f6b92a8f5ccb3c28aabe3216c8876d02b06bf547fb0c"
     },
     {
       "path": "front-matter.typ",
@@ -43,6 +43,7 @@
   "reviews": [
     {
       "name": "Визуальная приёмка",
+      "scope": "pdf",
       "status": "pending",
       "note": "Заполните для конкретной книги после просмотра PDF."
     }

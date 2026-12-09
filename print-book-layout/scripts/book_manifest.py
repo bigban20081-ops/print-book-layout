@@ -132,7 +132,7 @@ def _parse_reviews(data, root):
     names = set()
     for index, row in enumerate(_array(data, "reviews"), start=1):
         label = f"reviews[{index}]"
-        row = _object(row, {"name", "status"}, {"path", "note"}, label)
+        row = _object(row, {"name", "status"}, {"scope", "path", "note"}, label)
         name = _nonblank(row["name"], f"{label}.name")
         if name in names:
             raise ManifestError(f"Повторяющееся название проверки: {name!r}.")
@@ -141,9 +141,20 @@ def _parse_reviews(data, root):
         if status not in ("pass", "pending", "not_applicable"):
             raise ManifestError(f"{label}.status: укажи pass, pending или not_applicable.")
         review = {"name": name, "status": status}
+        if "scope" in row:
+            scope = row["scope"]
+            if scope not in ("inputs", "pdf"):
+                raise ManifestError(f"{label}.scope: укажи inputs или pdf.")
+            review["scope"] = scope
+        elif status == "pass":
+            raise ManifestError(
+                f"{label}.scope: для pass укажи inputs для проверки исходников "
+                "или pdf для приёмки конкретного PDF."
+            )
         if "path" in row:
             path = _relative_path(row["path"], f"{label}.path")
-            _project_file(root, path)
+            if (review.get("scope"), status) != ("pdf", "pass"):
+                _project_file(root, path)
             review["path"] = path
         elif status == "pass":
             raise ManifestError(f"{label}.path: укажи документ, подтверждающий принятую проверку.")
@@ -153,6 +164,23 @@ def _parse_reviews(data, root):
             review["note"] = row["note"]
         reviews.append(review)
     return tuple(reviews)
+
+
+def read_review_pdf_sha256(root: Path, relative: str) -> str:
+    """Read the one PDF digest declared by a manual review's evidence file."""
+    try:
+        path = _project_file(root, relative)
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as error:
+        raise ManifestError(f"{relative}: не удалось прочитать лист приёмки в UTF-8: {error}") from error
+
+    declarations = [line.strip() for line in lines if re.match(r"^\s*PDF-SHA-256\b", line)]
+    if len(declarations) != 1:
+        raise ManifestError(f"{relative}: нужна ровно одна отдельная строка PDF-SHA-256 = <64 hex>.")
+    match = re.fullmatch(r"PDF-SHA-256[ \t]*=[ \t]*([a-fA-F0-9]{64})", declarations[0])
+    if not match:
+        raise ManifestError(f"{relative}: укажи 64 шестнадцатеричных знака после PDF-SHA-256 =.")
+    return match[1].lower()
 
 
 def load_manifest(path: Path) -> BookManifest:

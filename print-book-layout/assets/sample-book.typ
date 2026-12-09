@@ -14,7 +14,7 @@
   Пример книжного блока
 ]
 
-#pagebreak(to: "odd")
+#pagebreak()
 #set page(numbering: "1", number-align: center + bottom)
 #counter(page).update(1)
 
@@ -33,7 +33,7 @@
 «Для первого, кто придёт утром». Она взглянула на часы и улыбнулась.
 До первого урока оставалось сорок минут.
 
-#pagebreak(to: "odd")
+#pagebreak()
 
 = Вторая глава. Семена
 

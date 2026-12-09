@@ -17,7 +17,14 @@ from urllib.parse import quote
 if __name__ == "__main__" and sys.version_info < (3, 10):
     raise SystemExit("Для сборки нужен Python 3.10 или новее. Проверь версию командой python3 --version.")
 
-from book_manifest import ManifestError, load_manifest, verify_chapters, verify_dependencies, verify_files
+from book_manifest import (
+    ManifestError,
+    load_manifest,
+    read_review_pdf_sha256,
+    verify_chapters,
+    verify_dependencies,
+    verify_files,
+)
 
 
 TRIM_TOLERANCE_MM = 0.1
@@ -356,6 +363,34 @@ def compile_approved_book(checks, manifest, identity, pdf):
     return True
 
 
+def bind_pdf_review(root, review, actual_sha256):
+    review["actual_sha256"] = actual_sha256
+    try:
+        if actual_sha256 is None:
+            raise ManifestError("PDF недоступен. Сверить SHA-256 не удалось.")
+        expected = read_review_pdf_sha256(root, review["path"])
+        review["expected_sha256"] = expected
+        if expected != actual_sha256:
+            raise ManifestError(
+                f"SHA-256 не совпадает. В листе указан {expected}, у собранного PDF {actual_sha256}."
+            )
+    except ManifestError as error:
+        review.update(status="fail", declared_status="pass", diagnostic=str(error))
+
+
+def check_pdf_acceptance(reviews):
+    applicable = [review for review in reviews
+                  if review.get("scope") == "pdf" and review["status"] != "not_applicable"]
+    errors = [f"{review['name']}: {review['diagnostic']}" for review in applicable if review["status"] == "fail"]
+    if errors:
+        return Check("fail", "\n".join(errors))
+    if not applicable:
+        return Check("skipped", "Решения по приёмке PDF не заданы.")
+    if any(review["status"] == "pending" for review in applicable):
+        return Check("skipped", "Есть открытые решения по приёмке PDF.")
+    return Check("pass", f"SHA-256 собранного PDF совпал с листами приёмки. Проверено решений: {len(applicable)}.")
+
+
 def inspect_with_manifest(checks, path, pdf):
     identity = {"path": str(path.absolute()), "sha256": None}
     try:
@@ -370,9 +405,12 @@ def inspect_with_manifest(checks, path, pdf):
     if compile_approved_book(checks, manifest, identity, pdf):
         inspect_pdf(checks, pdf, manifest.trim_mm, manifest.expected_pages, manifest.font_prefixes, manifest.min_ppi)
     reviews = []
+    actual_sha256 = checks["pdf"].details.get("sha256")
     report_directory = pdf.parent.resolve()
     for review in manifest.reviews:
         entry = dict(review)
+        if (entry.get("scope"), entry["status"]) == ("pdf", "pass"):
+            bind_pdf_review(manifest.root, entry, actual_sha256)
         if review.get("path"):
             target = manifest.root / review["path"]
             try:
@@ -382,6 +420,7 @@ def inspect_with_manifest(checks, path, pdf):
             else:
                 entry["link"] = quote(relative)
         reviews.append(entry)
+    checks["pdf_acceptance"] = check_pdf_acceptance(reviews)
     return str(manifest.entry), identity, reviews
 
 
@@ -411,7 +450,10 @@ def write_reports(output, report, labels):
     else:
         lines += ["Режим — пробная сборка. Проверки ограничены техническими параметрами PDF.", ""]
     if report["pdf_sha256"]:
-        lines += [f"PDF — `book.pdf`", f"SHA-256 — `{report['pdf_sha256']}`", ""]
+        pdf_label = "PDF"
+        if report["checks"].get("pdf_acceptance", {}).get("status") == "fail":
+            pdf_label = "Пробный PDF сохранён для просмотра"
+        lines += [f"{pdf_label} — `book.pdf`", f"SHA-256 — `{report['pdf_sha256']}`", ""]
     lines += ["| Проверка | Статус | Результат |", "| --- | --- | --- |"]
     diagnostics = report["checks"]["compile"]["details"].get("diagnostics")
     for key, check in report["checks"].items():
@@ -420,14 +462,20 @@ def write_reports(output, report, labels):
     if diagnostics:
         lines += ["", "## Диагностика Typst", "", *("    " + line for line in diagnostics.splitlines())]
     if report["reviews"]:
-        review_labels = {"pass": "Пройдено", "pending": "Открыто", "not_applicable": "Неприменимо"}
+        review_labels = {
+            "pass": "Пройдено", "pending": "Открыто", "not_applicable": "Неприменимо",
+            "fail": "Ошибка подтверждения",
+        }
+        review_scopes = {"inputs": "Исходники", "pdf": "PDF"}
         lines += ["", "## Ручная приёмка по манифесту", "",
-                  "Статусы внесены в манифест вручную. Допуск в печать согласуется отдельно.", "",
-                  "| Этап | Статус | Подтверждение | Примечание |", "| --- | --- | --- | --- |"]
+                  "Решения внесены вручную. Для приёмки PDF сверяется SHA-256. Допуск в печать согласуется отдельно.",
+                  "", "| Этап | Область | Статус | Подтверждение | Примечание |", "| --- | --- | --- | --- | --- |"]
         for review in report["reviews"]:
             evidence = f"[Документ]({review['link']})" if review.get("link") else ""
-            lines.append(f"| {table_cell(review['name'])} | {review_labels[review['status']]} | "
-                         f"{evidence} | {table_cell(review.get('note', ''))} |")
+            scope = review_scopes.get(review.get("scope"), "")
+            remark = review.get("diagnostic", review.get("note", ""))
+            lines.append(f"| {table_cell(review['name'])} | {scope} | {review_labels[review['status']]} | "
+                         f"{evidence} | {table_cell(remark)} |")
     lines += ["", "Фактические измерения по страницам и ресурсам сохранены в [report.json](report.json)."]
     (output / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -467,6 +515,8 @@ def main():
         "visual_review": "Визуальная приёмка",
         "pdf_x": "PDF/X и параметры типографии",
     })
+    if args.manifest is not None:
+        labels["pdf_acceptance"] = "Привязка приёмки к SHA-256 PDF"
     checks = {key: Check("skipped", "Пропущено после ошибки предыдущего этапа.") for key in labels}
     checks["visual_review"] = Check("skipped", "Просмотри готовый PDF и развороты вручную.")
     checks["pdf_x"] = Check("skipped", "Для приёмки по ТЗ используй согласованный с типографией валидатор.")

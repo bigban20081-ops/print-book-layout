@@ -9,13 +9,13 @@
 
 // Порядок задаётся подключениями, независимо от имён файлов.
 // Разрыв перед каждой главой находится вне блока с фолио.
-#pagebreak(to: "odd")
+#pagebreak()
 #numbered-chapter[
   #counter(page).update(1)
   #include "chapters/pier.typ"
 ]
 
-#pagebreak(to: "odd")
+#pagebreak()
 #numbered-chapter[
   #include "chapters/notebook.typ"
 ]
