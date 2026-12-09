@@ -297,6 +297,124 @@ class ManifestBuildTests(unittest.TestCase):
         self.assertEqual(report["reviews"][0]["actual_sha256"], digest)
         self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
 
+    def test_print_spec_checks_trim_media_and_bleed_with_matching_hash(self):
+        entry = self.project / "print-spec.typ"
+        entry.write_text(
+            "#set document(date: none)\n"
+            "#set page(width: 145mm, height: 210mm, binding: left,\n"
+            "  bleed: (top: 3mm, bottom: 4mm, inside: 0mm, outside: 5mm))\n"
+            "First page for print.\n"
+            "#pagebreak()\n"
+            "Second page for print.\n",
+            encoding="utf-8",
+        )
+        _, output, _ = self.build("press-proof", source=entry)
+        digest = hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest()
+
+        review = self.project / "review.md"
+        review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.update(
+            entry=entry.name,
+            chapters=[],
+            files=[],
+            expected_pages=2,
+            reviews=[{
+                "name": "Визуальная приёмка",
+                "scope": "pdf",
+                "status": "pass",
+                "path": "review.md",
+            }],
+        )
+        self.pin(entry)
+
+        trim = [145, 210]
+        bleed = {"top": 3, "bottom": 4, "inside": 0, "outside": 5}
+        required = {"source": "Тестовое ТЗ", "bleed_mm": bleed, "binding": "left"}
+        explicit = {**required, "media_mm": [150, 217], "tolerance_mm": 0.1}
+        cases = {
+            "approved": (trim, explicit, None),
+            "derived_media": (trim, required, None),
+            "wrong_trim": ([146, 210], explicit, "trim"),
+            "wrong_media": (trim, {**explicit, "media_mm": [149, 217]}, "print_geometry"),
+            "swapped_bleed": (
+                trim,
+                {**explicit, "bleed_mm": {**bleed, "inside": 5, "outside": 0}},
+                "print_geometry",
+            ),
+        }
+        for case, (trim_mm, print_spec, failed_check) in cases.items():
+            with self.subTest(case=case):
+                self.manifest.update(trim_mm=trim_mm, print_spec=print_spec)
+                self.write_manifest()
+                process, output, report = self.build(case)
+                accepted = failed_check is None
+                self.assertEqual(process.returncode, 0 if accepted else 1, report)
+                expected_failures = set() if accepted else {failed_check, "pdf_acceptance"}
+                failures = {name for name, check in report["checks"].items() if check["status"] == "fail"}
+                self.assertEqual(failures, expected_failures, report)
+                statuses = {
+                    "trim": "fail" if failed_check == "trim" else "pass",
+                    "print_geometry": "fail" if failed_check == "print_geometry" else "pass",
+                    "pdf_acceptance": "pass" if accepted else "fail",
+                }
+                for name, status in statuses.items():
+                    self.assertEqual(report["checks"][name]["status"], status, report)
+                geometry = report["checks"]["print_geometry"]["details"]
+                self.assertEqual(geometry["source"], required["source"])
+                self.assertEqual(geometry["tolerance_mm"], 0.1)
+                self.assertEqual([page["page"] for page in geometry["pages"]], [1, 2])
+                if accepted:
+                    self.assertEqual(geometry["expected_media_mm"], [150, 217])
+                    self.assertEqual(
+                        [page["expected_bleed_mm"] for page in geometry["pages"]],
+                        [
+                            {"top": 3, "right": 5, "bottom": 4, "left": 0},
+                            {"top": 3, "right": 0, "bottom": 4, "left": 5},
+                        ],
+                    )
+                if case == "wrong_trim":
+                    self.assertEqual(report["checks"]["trim"]["details"]["mismatches"], [1, 2])
+                if case in {"wrong_media", "swapped_bleed"}:
+                    self.assertEqual(geometry["mismatches"], [
+                        {
+                            "page": page,
+                            "media": case == "wrong_media",
+                            "bleed_sides": ["right", "left"] if case == "swapped_bleed" else [],
+                        }
+                        for page in (1, 2)
+                    ])
+                self.assertEqual(report["reviews"][0]["status"], statuses["pdf_acceptance"])
+                self.assertEqual(report["reviews"][0]["expected_sha256"], digest)
+                self.assertEqual(report["reviews"][0]["actual_sha256"], digest)
+                self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
+
+    def test_print_spec_accepts_zero_bleed_on_physical_sides(self):
+        sides = {"top": 0, "right": 0, "bottom": 0, "left": 0}
+        self.manifest["print_spec"] = {"source": "Печать без вылетов", "bleed_mm": sides}
+        self.write_manifest()
+        process, _, report = self.build("zero-bleed")
+        self.assertEqual(process.returncode, 0, report)
+        geometry = report["checks"]["print_geometry"]
+        self.assertEqual(geometry["status"], "pass")
+        self.assertEqual(geometry["details"]["mismatches"], [])
+        self.assertEqual(geometry["details"]["expected_media_mm"], [145, 210])
+        self.assertEqual([page["bleed_mm"] for page in geometry["details"]["pages"]], [sides] * 4)
+
+    def test_print_spec_rejects_incomplete_or_mixed_bleed_sides(self):
+        cases = {
+            "missing_side": {"top": 3, "bottom": 4, "inside": 0},
+            "mixed_sides": {"top": 3, "bottom": 4, "inside": 0, "right": 5},
+            "extra_side": {"top": 3, "bottom": 4, "inside": 0, "outside": 5, "left": 0},
+        }
+        for case, bleed in cases.items():
+            with self.subTest(case=case):
+                self.manifest["print_spec"] = {"source": "Тестовое ТЗ", "bleed_mm": bleed, "binding": "left"}
+                self.write_manifest()
+                process, output, report = self.build(case)
+                self.assertEqual(process.returncode, 1, report)
+                self.assertEqual(report["checks"]["manifest"]["status"], "fail")
+                self.assertFalse((output / "book.pdf").exists())
+
     def test_starter_has_no_blank_pages_between_chapters(self):
         process, output, report = self.build("pagination")
         self.assertEqual(process.returncode, 0, report)

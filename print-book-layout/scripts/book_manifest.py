@@ -9,8 +9,29 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 
+DEFAULT_GEOMETRY_TOLERANCE_MM = 0.1
+
+
 class ManifestError(ValueError):
     """The manifest or the inputs for the approved build do not match."""
+
+
+@dataclass(frozen=True)
+class PrintSpec:
+    source: str
+    media_mm: tuple[float, float]
+    tolerance_mm: float
+    bleed_mm: dict[str, float]
+    binding: str | None
+
+    def physical_bleed_mm(self, page: int) -> dict[str, float]:
+        sides = self.bleed_mm
+        if self.binding is None:
+            left, right = sides["left"], sides["right"]
+        else:
+            inside_left = (self.binding == "left") == (page % 2 == 1)
+            left, right = (sides["inside"], sides["outside"]) if inside_left else (sides["outside"], sides["inside"])
+        return {"top": sides["top"], "right": right, "bottom": sides["bottom"], "left": left}
 
 
 @dataclass(frozen=True)
@@ -24,6 +45,7 @@ class BookManifest:
     chapters: tuple[str, ...]
     files: dict[str, dict[str, str]]
     reviews: tuple[dict[str, str], ...]
+    print_spec: PrintSpec | None = None
 
 
 def _unique_json_object(pairs):
@@ -81,6 +103,51 @@ def _optional_positive_int(data, key):
     if type(value) is not int or value < 1:
         raise ManifestError(f"{key}: ожидается положительное целое число.")
     return value
+
+
+def _millimeters(value, label, *, allow_zero=False):
+    minimum = "неотрицательное" if allow_zero else "положительное"
+    error = f"{label}: ожидается конечное {minimum} число в мм."
+    if type(value) not in (int, float):
+        raise ManifestError(error)
+    try:
+        number = float(value)
+    except OverflowError:
+        raise ManifestError(error) from None
+    if not math.isfinite(number) or number < 0 or (number == 0 and not allow_zero):
+        raise ManifestError(error)
+    return number
+
+
+def _dimensions_mm(value, label):
+    if len(_array(value, label)) != 2:
+        raise ManifestError(f"{label}: укажи ширину и высоту в мм.")
+    width, height = value
+    return _millimeters(width, f"{label}[0]"), _millimeters(height, f"{label}[1]")
+
+
+def _parse_print_spec(value, trim_mm):
+    label = "print_spec"
+    data = _object(value, {"source", "bleed_mm"}, {"media_mm", "tolerance_mm", "binding"}, label)
+    source = _nonblank(data["source"], f"{label}.source")
+    side_label = f"{label}.bleed_mm"
+    logical = "binding" in data
+    horizontal = ("inside", "outside") if logical else ("left", "right")
+    sides = _object(data["bleed_mm"], {"top", "bottom", *horizontal}, set(), side_label)
+    bleed = {key: _millimeters(amount, f"{side_label}.{key}", allow_zero=True) for key, amount in sides.items()}
+    binding = data.get("binding")
+    if logical and binding not in ("left", "right"):
+        raise ManifestError(f"{label}.binding: укажи left или right для внутреннего края первой физической страницы.")
+
+    if "media_mm" in data:
+        media = _dimensions_mm(data["media_mm"], f"{label}.media_mm")
+    else:
+        media = _dimensions_mm([
+            trim_mm[0] + bleed[horizontal[0]] + bleed[horizontal[1]],
+            trim_mm[1] + bleed["top"] + bleed["bottom"],
+        ], f"{label}.media_mm (расчёт)")
+    tolerance = _millimeters(data.get("tolerance_mm", DEFAULT_GEOMETRY_TOLERANCE_MM), f"{label}.tolerance_mm")
+    return PrintSpec(source, media, tolerance, bleed, binding)
 
 
 def _relative_path(value, label):
@@ -193,20 +260,13 @@ def load_manifest(path: Path) -> BookManifest:
         raise ManifestError(f"Не удалось открыть манифест {path}: {error}") from error
 
     required = {"version", "entry", "trim_mm", "chapters", "files"}
-    optional = {"expected_pages", "font_prefixes", "min_ppi", "reviews"}
+    optional = {"expected_pages", "font_prefixes", "min_ppi", "reviews", "print_spec"}
     data = _object(_read_json(path), required, optional, "Манифест")
     if type(data["version"]) is not int or data["version"] != 1:
         raise ManifestError("version: поддерживается версия манифеста 1.")
 
-    trim_mm = _array(data["trim_mm"], "trim_mm")
-    if len(trim_mm) != 2 or any(type(size) not in (int, float) for size in trim_mm):
-        raise ManifestError("trim_mm: ожидаются две положительные конечные величины.")
-    try:
-        width, height = (float(size) for size in trim_mm)
-    except OverflowError as error:
-        raise ManifestError("trim_mm: значения слишком велики.") from error
-    if any(not 0 < size < math.inf for size in (width, height)):
-        raise ManifestError("trim_mm: ожидаются две положительные конечные величины.")
+    trim_mm = _dimensions_mm(data["trim_mm"], "trim_mm")
+    print_spec = _parse_print_spec(data["print_spec"], trim_mm) if "print_spec" in data else None
 
     font_prefixes = tuple(
         _nonblank(item, "font_prefixes")
@@ -231,13 +291,14 @@ def load_manifest(path: Path) -> BookManifest:
     return BookManifest(
         root=path.parent,
         entry=path.parent / entry,
-        trim_mm=(width, height),
+        trim_mm=trim_mm,
         expected_pages=_optional_positive_int(data, "expected_pages"),
         font_prefixes=font_prefixes,
         min_ppi=_optional_positive_int(data, "min_ppi"),
         chapters=chapters,
         files=files,
         reviews=_parse_reviews(data.get("reviews", []), path.parent),
+        print_spec=print_spec,
     )
 
 

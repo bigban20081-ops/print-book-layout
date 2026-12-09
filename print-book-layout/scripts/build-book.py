@@ -19,6 +19,7 @@ if __name__ == "__main__" and sys.version_info < (3, 10):
 
 from blank_pages import BlankPageCheckError, find_blank_pages
 from book_manifest import (
+    DEFAULT_GEOMETRY_TOLERANCE_MM,
     ManifestError,
     load_manifest,
     read_review_pdf_sha256,
@@ -26,9 +27,14 @@ from book_manifest import (
     verify_dependencies,
     verify_files,
 )
+from print_geometry import PrintGeometryError, print_geometry_check, read_page_boxes, trim_check
 
 
-TRIM_TOLERANCE_MM = 0.1
+PDF_LAYOUT_CHECKS = {
+    "blank_pages": "проверкой пустых страниц",
+    "trim": "проверкой обрезного формата",
+    "print_geometry": "проверкой геометрии по ТЗ типографии",
+}
 RENDER_DPI = 120
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PNG_END = b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
@@ -78,7 +84,7 @@ def parse_arguments():
     parser.add_argument("--output-dir", required=True, type=Path, help="новый каталог результатов")
     parser.add_argument(
         "--trim-mm", nargs=2, type=positive_number, metavar=("WIDTH", "HEIGHT"),
-        help=f"обрезной формат в мм, допуск ±{TRIM_TOLERANCE_MM} мм по каждой оси",
+        help=f"обрезной формат в мм, допуск ±{DEFAULT_GEOMETRY_TOLERANCE_MM} мм по каждой оси",
     )
     parser.add_argument("--expected-pages", type=positive_int, help="ожидаемое число страниц PDF")
     parser.add_argument(
@@ -162,43 +168,21 @@ def check_page_count(actual, expected):
     return Check(status, f"Ожидалось {expected} стр., получено {actual}.", details)
 
 
-def check_trim(pdf, pages, expected):
-    info = run("pdfinfo", "-f", "1", "-l", str(pages), "-box", str(pdf)).stdout
-    rotations = {
-        int(page): int(angle) % 360
-        for page, angle in re.findall(r"^Page\s+(\d+)\s+rot:\s*(-?\d+)\s*$", info, re.MULTILINE)
-    }
-    boxes = {
-        int(page): list(map(float, coords.split()))
-        for page, coords in re.findall(r"^Page\s+(\d+)\s+TrimBox:\s*([-+.\d\t ]+)$", info, re.MULTILINE)
-    }
-    observed = []
-    incorrect = []
-    for page in range(1, pages + 1):
-        box = boxes.get(page, [])
-        rotation = rotations.get(page)
-        if len(box) != 4 or rotation not in (0, 90, 180, 270):
-            raise CheckError(f"Не удалось определить эффективный TrimBox или поворот страницы {page}.")
-        x1, y1, x2, y2 = box
-        dimensions = [(x2 - x1) * 25.4 / 72, (y2 - y1) * 25.4 / 72]
-        if rotation in (90, 270):
-            dimensions.reverse()
-        observed.append({"page": page, "mm": [round(mm, 3) for mm in dimensions], "rotation": rotation})
-        if any(actual <= 0 or abs(actual - target) > TRIM_TOLERANCE_MM for actual, target in zip(dimensions, expected)):
-            incorrect.append(page)
-    summary = f"Эффективный TrimBox {expected[0]:g} × {expected[1]:g} мм, допуск ±{TRIM_TOLERANCE_MM} мм."
-    if incorrect:
-        mismatches = ", ".join(
-            f'{item["page"]} ({item["mm"][0]:g} × {item["mm"][1]:g} мм)'
-            for item in observed if item["page"] in incorrect[:10]
-        )
-        summary += f" Расхождение на страницах {mismatches}."
-        if len(incorrect) > 10:
-            summary += f" Всего расхождений: {len(incorrect)}."
-    return Check(
-        "fail" if incorrect else "pass", summary,
-        {"expected_mm": expected, "tolerance_mm": TRIM_TOLERANCE_MM, "pages": observed, "mismatches": incorrect},
-    )
+def inspect_page_geometry(checks, pdf, pages, trim_mm, print_spec):
+    try:
+        info = run("pdfinfo", "-f", "1", "-l", str(pages), "-box", str(pdf)).stdout
+        page_boxes = read_page_boxes(info, pages)
+    except (CheckError, PrintGeometryError, OSError) as error:
+        summary = f"Не удалось прочитать рамки PDF. {error}"
+        checks["trim"] = Check("fail", summary)
+        if print_spec is not None:
+            checks["print_geometry"] = Check("fail", summary, {"source": print_spec.source})
+        return
+
+    tolerance = print_spec.tolerance_mm if print_spec is not None else DEFAULT_GEOMETRY_TOLERANCE_MM
+    record(checks, "trim", lambda: Check(*trim_check(page_boxes, trim_mm, tolerance)))
+    if print_spec is not None:
+        record(checks, "print_geometry", lambda: Check(*print_geometry_check(page_boxes, print_spec)))
 
 
 def table_rows(output, columns, tool):
@@ -303,18 +287,18 @@ def check_blank_pages(pdf, page_count):
 def record(checks, key, inspect, *arguments):
     try:
         checks[key] = inspect(*arguments)
-    except (BlankPageCheckError, CheckError, ManifestError, OSError) as error:
+    except (BlankPageCheckError, CheckError, ManifestError, PrintGeometryError, OSError) as error:
         checks[key] = Check("fail", str(error))
     return checks[key]
 
 
-def inspect_pdf(checks, pdf, trim_mm, expected_pages, font_prefixes, min_ppi):
+def inspect_pdf(checks, pdf, trim_mm, expected_pages, font_prefixes, min_ppi, print_spec=None):
     pdf_info = record(checks, "pdf", read_pdf, pdf)
     if pdf_info.status != "pass":
         return
     pages = pdf_info.details["pages"]
     record(checks, "page_count", check_page_count, pages, expected_pages)
-    record(checks, "trim", check_trim, pdf, pages, trim_mm)
+    inspect_page_geometry(checks, pdf, pages, trim_mm, print_spec)
     record(checks, "fonts", check_fonts, pdf, font_prefixes)
     raster = record(checks, "raster_inventory", inventory_rasters, pdf)
     if raster.status == "pass":
@@ -389,14 +373,14 @@ def bind_pdf_review(root, review, actual_sha256):
         review.update(status="fail", declared_status="pass", diagnostic=str(error))
 
 
-def check_pdf_acceptance(reviews, blank_check):
+def check_pdf_acceptance(reviews, layout_diagnostic):
     applicable = [review for review in reviews
                   if review.get("scope") == "pdf" and review["status"] != "not_applicable"]
     errors = [f"{review['name']}: {review['diagnostic']}" for review in applicable if review["status"] == "fail"]
     if errors:
         return Check("fail", "\n".join(errors))
-    if blank_check.status == "fail":
-        return Check("fail", f"Приёмка заблокирована проверкой пустых страниц. {blank_check.summary}")
+    if layout_diagnostic:
+        return Check("fail", layout_diagnostic)
     if not applicable:
         return Check("skipped", "Решения по приёмке PDF не заданы.")
     if any(review["status"] == "pending" for review in applicable):
@@ -415,19 +399,25 @@ def inspect_with_manifest(checks, path, pdf):
         checks["manifest"] = Check("fail", str(error))
         return None, identity, []
     checks["manifest"] = Check("pass", "Манифест прочитан. Параметры проверки зафиксированы.", identity)
+    if manifest.print_spec is None:
+        checks["print_geometry"] = Check("skipped", "ТЗ типографии для проверки геометрии не задано.")
     if compile_approved_book(checks, manifest, identity, pdf):
-        inspect_pdf(checks, pdf, manifest.trim_mm, manifest.expected_pages, manifest.font_prefixes, manifest.min_ppi)
+        inspect_pdf(checks, pdf, manifest.trim_mm, manifest.expected_pages, manifest.font_prefixes,
+                    manifest.min_ppi, manifest.print_spec)
     reviews = []
     actual_sha256 = checks["pdf"].details.get("sha256")
-    blank_check = checks["blank_pages"]
+    layout_diagnostic = "\n".join(
+        f"Приёмка заблокирована {reason}. {checks[key].summary}"
+        for key, reason in PDF_LAYOUT_CHECKS.items() if checks[key].status == "fail"
+    )
     report_directory = pdf.parent.resolve()
     for review in manifest.reviews:
         entry = dict(review)
         if (entry.get("scope"), entry["status"]) == ("pdf", "pass"):
             bind_pdf_review(manifest.root, entry, actual_sha256)
-            if entry["status"] == "pass" and blank_check.status == "fail":
-                entry.update(status="fail", declared_status="pass",
-                             diagnostic=f"Приёмка заблокирована проверкой пустых страниц. {blank_check.summary}")
+            if layout_diagnostic:
+                diagnostic = "\n".join(filter(None, (entry.get("diagnostic"), layout_diagnostic)))
+                entry.update(status="fail", declared_status="pass", diagnostic=diagnostic)
         if review.get("path"):
             target = manifest.root / review["path"]
             try:
@@ -437,11 +427,12 @@ def inspect_with_manifest(checks, path, pdf):
             else:
                 entry["link"] = quote(relative)
         reviews.append(entry)
-    checks["pdf_acceptance"] = check_pdf_acceptance(reviews, blank_check)
+    checks["pdf_acceptance"] = check_pdf_acceptance(reviews, layout_diagnostic)
     return str(manifest.entry), identity, reviews
 
 
 def inspect_draft(checks, args, pdf):
+    checks["print_geometry"] = Check("skipped", "Для проверки геометрии по ТЗ укажи манифест.")
     source = args.source.absolute()
     try:
         source = source.resolve()
@@ -469,7 +460,7 @@ def write_reports(output, report, labels):
     if report["pdf_sha256"]:
         pdf_label = "PDF"
         if any(report["checks"].get(key, {}).get("status") == "fail"
-               for key in ("blank_pages", "pdf_acceptance")):
+               for key in (*PDF_LAYOUT_CHECKS, "pdf_acceptance")):
             pdf_label = "Пробный PDF сохранён для просмотра"
         lines += [f"{pdf_label} — `book.pdf`", f"SHA-256 — `{report['pdf_sha256']}`", ""]
     lines += ["| Проверка | Статус | Результат |", "| --- | --- | --- |"]
@@ -486,7 +477,9 @@ def write_reports(output, report, labels):
         }
         review_scopes = {"inputs": "Исходники", "pdf": "PDF"}
         lines += ["", "## Ручная приёмка по манифесту", "",
-                  "Решения внесены вручную. Для приёмки PDF сверяется SHA-256 и проверяются пустые страницы. Допуск в печать согласуется отдельно.",
+                  "Для приёмки PDF сверяется SHA-256, проверяются пустые страницы и обрезной формат. "
+                  "Если в манифесте задано ТЗ, проверяются также размеры MediaBox и вылеты по каждой стороне. "
+                  "Допуск в печать согласуется отдельно.",
                   "", "| Этап | Область | Статус | Подтверждение | Примечание |", "| --- | --- | --- | --- | --- |"]
         for review in report["reviews"]:
             evidence = f"[Документ]({review['link']})" if review.get("link") else ""
@@ -526,19 +519,20 @@ def main():
         "pdf": "Чтение PDF",
         "page_count": "Количество страниц",
         "trim": "Обрезной формат",
+        "print_geometry": "Геометрия по ТЗ типографии",
         "fonts": "Шрифты",
         "raster_inventory": "Растры",
         "image_resolution": "Разрешение растров",
         "blank_pages": "Пустые страницы PDF",
         "renders": "Рендеры страниц",
         "visual_review": "Визуальная приёмка",
-        "pdf_x": "PDF/X и параметры типографии",
+        "pdf_x": "PDF/X и цветовые параметры",
     })
     if args.manifest is not None:
-        labels["pdf_acceptance"] = "Привязка приёмки к SHA-256 PDF"
+        labels["pdf_acceptance"] = "Приёмка PDF и сверка SHA-256"
     checks = {key: Check("skipped", "Пропущено после ошибки предыдущего этапа.") for key in labels}
     checks["visual_review"] = Check("skipped", "Просмотри готовый PDF и развороты вручную.")
-    checks["pdf_x"] = Check("skipped", "Для приёмки по ТЗ используй согласованный с типографией валидатор.")
+    checks["pdf_x"] = Check("skipped", "Для проверки PDF/X, ICC и цвета используй согласованный с типографией валидатор.")
     pdf = output / "book.pdf"
     if args.manifest is not None:
         source, manifest_info, reviews = inspect_with_manifest(checks, args.manifest, pdf)
