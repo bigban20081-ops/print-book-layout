@@ -1,0 +1,25 @@
+.icon {
+  --icon-size: 1.15em;
+  display: inline-block;
+  flex: none;
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+  background: currentColor;
+  mask: url("assets/icons.png") calc(var(--glyph, 0) * 100% / 12) center / 1300% 100% no-repeat;
+}
+
+.icon-book { --glyph: 0; }
+.icon-download { --glyph: 1; }
+.icon-grid { --glyph: 2; }
+.icon-edit { --glyph: 3; }
+.icon-layers { --glyph: 4; }
+.icon-check { --glyph: 5; }
+.icon-screen { --glyph: 6; }
+.icon-print { --glyph: 7; }
+.icon-copy { --glyph: 8; }
+.icon-close { --glyph: 9; }
+.icon-zoom { --glyph: 10; }
+.icon-prev { --glyph: 11; }
+.icon-next { --glyph: 12; }
+
+.button:has(.icon) { gap: .45em; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Print Book Layout — скилл для вёрстки печатных книг</title>
   <meta name="description" content="Скилл для AI-агентов, который помогает собрать книжный макет в Typst, проверить PDF по ТЗ типографии и открыть книгу в браузере.">
-  <meta name="theme-color" content="#f7f5ef">
+  <meta name="theme-color" content="#faf9f5">
   <link rel="canonical" href="https://bigban20081-ops.github.io/print-book-layout/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
@@ -17,6 +17,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="gallery-viewer.css">
   <script src="site.js" defer></script>
 </head>
@@ -24,7 +25,7 @@
   <a class="skip-link" href="#main">К содержанию</a>
   <header class="masthead">
     <div class="shell masthead-inner">
-      <a class="wordmark" href="./" aria-label="Print Book Layout, главная">Print Book Layout</a>
+      <a class="wordmark" href="./" aria-label="Print Book Layout, главная"><span class="icon icon-book mark-icon" aria-hidden="true"></span>Print Book Layout</a>
       <nav class="site-nav" aria-label="Разделы сайта">
         <a href="#styles">Стили</a>
         <a href="#features">Возможности</a>
@@ -41,14 +42,20 @@
         <h1 id="hero-title">От рукописи<br>до печатной книги</h1>
         <p class="hero-intro">Передайте агенту главы, иллюстрации и ТЗ типографии. Скилл поможет собрать книжный макет в Typst, проверить PDF и открыть книгу в браузере.</p>
         <div class="actions">
-          <a class="button button-primary" href="https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/print-book-layout-v1.2.1.zip">Скачать ZIP</a>
-          <a class="button button-secondary" href="#styles">Сравнить стили</a>
+          <a class="button button-primary" href="https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/print-book-layout-v1.2.1.zip"><span class="icon icon-download" aria-hidden="true"></span>Скачать ZIP</a>
+          <a class="button button-secondary" href="#styles"><span class="icon icon-grid" aria-hidden="true"></span>Сравнить стили</a>
         </div>
         <p class="hero-note">Стабильный выпуск <a href="https://github.com/bigban20081-ops/print-book-layout/releases/tag/v1.2.1">v1.2.1</a> <span aria-hidden="true">·</span> <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/LICENSE">Лицензия MIT</a></p>
       </div>
-      <figure class="hero-art">
-        <img src="assets/book-workbench.webp" width="1280" height="960" alt="Раскрытая печатная книга и бордовый переплёт на светлом столе" fetchpriority="high">
-      </figure>
+      <div class="hero-visual">
+        <figure class="hero-art">
+          <img src="assets/book-workbench.webp" width="1280" height="960" alt="Раскрытая печатная книга и бордовый переплёт на светлом столе" fetchpriority="high">
+        </figure>
+        <a class="hero-specimen" href="#demo">
+          <img src="assets/styles/illustrated.webp" width="1120" height="1590" alt="">
+          <span><span class="icon icon-book" aria-hidden="true"></span>Демо «Линия отлива»</span>
+        </a>
+      </div>
     </section>
 
     <section class="styles shell" id="styles" aria-labelledby="styles-title">
@@ -122,14 +129,17 @@
       </div>
       <div class="feature-list">
         <article class="feature">
+          <span class="feature-icon"><span class="icon icon-edit" aria-hidden="true"></span></span>
           <h3>Подготовить рукопись</h3>
           <p>Редакторские чек-листы, визуальный бриф и реестр рисунков помогают фиксировать одобренные материалы. Манифест хранит порядок глав и SHA-256 исходников.</p>
         </article>
         <article class="feature">
+          <span class="feature-icon"><span class="icon icon-layers" aria-hidden="true"></span></span>
           <h3>Собрать издание</h3>
           <p>Шаблон Typst даёт основу для титула, глав, оглавления и обложки. Одна команда собирает PDF, рендерит полосы и сохраняет отчёт.</p>
         </article>
         <article class="feature">
+          <span class="feature-icon"><span class="icon icon-check" aria-hidden="true"></span></span>
           <h3>Проверить перед печатью</h3>
           <p>Сборка сверяет текст и оглавление, проверяет пустые полосы, формат, вылеты и безопасные поля по ТЗ. Ручная приёмка привязывается к SHA-256 PDF.</p>
         </article>
@@ -139,21 +149,30 @@
     <section class="demo-zone" id="demo" aria-labelledby="demo-title">
       <div class="shell demo-layout">
         <div class="demo-caption">
-          <h2 id="demo-title">Книга в браузере</h2>
-          <p>На пробном макете можно сменить оформление, открыть разворот и посмотреть кегль, поля и число листов в разделе «Параметры макета».</p>
-          <dl class="preview-list">
-            <div>
-              <dt><a href="demo/reading.html">HTML для чтения</a></dt>
-              <dd>Пять оформлений, кликабельное оглавление и просмотр по одной странице или разворотом.</dd>
-            </div>
-            <div>
-              <dt><a href="demo/print/index.html">Печатный просмотр</a></dt>
-              <dd>Фактические полосы PDF, размеры страницы и сведения о шрифтах.</dd>
-            </div>
+          <h2 id="demo-title">Одна глава.<br>Два формата.</h2>
+          <p>Посмотрите, как «Пустой причал» выглядит в HTML для чтения и в готовом PDF.</p>
+          <dl class="demo-facts">
+            <div><dt>Печатный формат</dt><dd>145 × 210 мм</dd></div>
+            <div><dt>В пробном PDF</dt><dd>4 страницы</dd></div>
+            <div><dt>Оформлений HTML</dt><dd>5 стилей</dd></div>
           </dl>
+          <noscript><p><a href="demo/print/index.html#page-3">Открыть печатный просмотр</a></p></noscript>
         </div>
-        <div class="demo-frame">
-          <iframe src="demo/reading.html" title="Интерактивный пример вёрстки книги" loading="lazy"></iframe>
+        <div class="demo-frame" data-mode="reading">
+          <div class="demo-tabs" role="group" aria-label="Режим демонстрации">
+            <button type="button" class="demo-tab" data-demo="reading" aria-pressed="true" aria-controls="demo-board"><span class="icon icon-screen" aria-hidden="true"></span>HTML для чтения</button>
+            <button type="button" class="demo-tab" data-demo="print" aria-pressed="false" aria-controls="demo-board"><span class="icon icon-print" aria-hidden="true"></span>Печатный просмотр</button>
+          </div>
+          <div class="demo-board" id="demo-board">
+            <a class="demo-sheet" href="demo/reading.html#loc-1" aria-label="Открыть иллюстрированную главу в HTML">
+              <img src="assets/styles/illustrated.webp" width="1120" height="1590" alt="Начало главы «Пустой причал» с иллюстрацией причала после отлива" loading="lazy" decoding="async">
+            </a>
+            <div class="demo-meta" aria-live="polite">
+              <h3 data-demo-title>Пустой причал</h3>
+              <p data-demo-description>Откройте главу, переключите оформление и сравните кегль, поля и развороты.</p>
+              <a class="button button-secondary" href="demo/reading.html#loc-1" data-demo-link><span class="icon icon-screen" aria-hidden="true"></span><span>Открыть главу в HTML</span></a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -168,7 +187,7 @@
       <div class="prompt-box">
         <div class="prompt-bar">
           <p>Запрос для агента</p>
-          <button type="button" class="button button-secondary button-small" data-copy="install-prompt">Скопировать запрос</button>
+          <button type="button" class="button button-secondary button-small" data-copy="install-prompt"><span class="icon icon-copy" aria-hidden="true"></span>Скопировать запрос</button>
         </div>
         <pre id="install-prompt" tabindex="0">Установи скилл print-book-layout в этот проект.
 Скачай ZIP стабильного релиза:
@@ -200,15 +219,15 @@ https://github.com/bigban20081-ops/print-book-layout/releases/latest
           <h2 id="viewer-title">Книжное оформление</h2>
           <p class="viewer-count" id="viewer-count"></p>
         </div>
-        <button type="button" class="button button-secondary viewer-close" data-viewer-close>Закрыть</button>
+        <button type="button" class="button button-secondary viewer-close" data-viewer-close><span class="icon icon-close" aria-hidden="true"></span>Закрыть</button>
       </header>
       <div class="viewer-scroll" tabindex="0" role="region" aria-label="Образец страницы книги">
         <img class="viewer-image" width="1120" height="1590" alt="" draggable="false">
       </div>
       <footer class="viewer-actions">
-        <button type="button" class="button button-secondary" data-viewer-step="-1">Предыдущий</button>
-        <button type="button" class="button button-secondary" data-viewer-zoom aria-pressed="false">Увеличить</button>
-        <button type="button" class="button button-primary" data-viewer-step="1">Следующий</button>
+        <button type="button" class="button button-secondary" data-viewer-step="-1"><span class="icon icon-prev" aria-hidden="true"></span>Предыдущий</button>
+        <button type="button" class="button button-secondary" data-viewer-zoom aria-pressed="false"><span class="icon icon-zoom" aria-hidden="true"></span><span data-zoom-label>Увеличить</span></button>
+        <button type="button" class="button button-primary" data-viewer-step="1">Следующий<span class="icon icon-next" aria-hidden="true"></span></button>
       </footer>
     </div>
   </dialog>

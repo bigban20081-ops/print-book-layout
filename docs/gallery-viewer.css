@@ -8,13 +8,13 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--rule);
-  border-radius: .55rem;
+  border-radius: 1rem;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 1.1rem 5rem #1813106b;
+  box-shadow: 0 1.2rem 5rem #211a1578;
 }
 
-.style-viewer::backdrop { background: #211a17aa; }
+.style-viewer::backdrop { background: #29221bb5; }
 html:has(.style-viewer[open]) { overflow: hidden; }
 
 .viewer-shell {
@@ -97,4 +97,8 @@ html:has(.style-viewer[open]) { overflow: hidden; }
 @media (max-width: 21rem) {
   .viewer-actions { gap: .28rem; }
   .viewer-actions button { padding-inline: .35rem; }
+}
+
+@media (max-width: 26rem) {
+  .viewer-actions .icon, .viewer-close .icon { display: none; }
 }
