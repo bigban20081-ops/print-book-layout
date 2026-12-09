@@ -1,0 +1,100 @@
+.style-viewer {
+  position: fixed;
+  inset: 0;
+  width: min(94vw, 58rem);
+  max-width: none;
+  max-height: 92vh;
+  max-height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: .55rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1.1rem 5rem #1813106b;
+}
+
+.style-viewer::backdrop { background: #211a17aa; }
+html:has(.style-viewer[open]) { overflow: hidden; }
+
+.viewer-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: inherit;
+  background: var(--paper);
+}
+
+.viewer-header,
+.viewer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  padding: .8rem clamp(.8rem, 3vw, 1.6rem);
+}
+
+.viewer-header { border-block-end: 1px solid var(--rule); }
+.viewer-actions { border-block-start: 1px solid var(--rule); }
+
+.viewer-heading { min-width: 0; }
+
+.viewer-heading h2 {
+  font-size: clamp(1.15rem, 3.35vw, 1.85rem);
+  line-height: 1.13;
+  text-wrap: initial;
+  overflow-wrap: anywhere;
+}
+
+.viewer-count {
+  margin-top: .2rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.viewer-close { flex-shrink: 0; }
+
+.viewer-scroll {
+  overflow: auto;
+  min-height: 0;
+  padding: clamp(.55rem, 2.2vw, 1.4rem);
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  background: var(--insert);
+}
+
+.viewer-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.viewer-image {
+  display: block;
+  width: min(100%, 43rem);
+  height: auto;
+  margin-inline: auto;
+  background: #fff;
+  box-shadow: 0 .25rem .75rem #23201c26;
+}
+
+.viewer-scroll.is-zoomed { touch-action: pan-x pan-y pinch-zoom; }
+.viewer-scroll.is-zoomed .viewer-image { width: max(100%, 51rem); max-width: none; }
+
+.viewer-actions button {
+  min-height: 2.75rem;
+  padding-inline: clamp(.5rem, 2.1vw, 1rem);
+}
+
+.viewer-actions button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 36rem) {
+  .style-viewer {
+    width: calc(100vw - 1rem);
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .viewer-header, .viewer-actions { padding: .65rem; }
+  .viewer-actions .button, .viewer-close { font-size: .78rem; }
+}
+
+@media (max-width: 21rem) {
+  .viewer-actions { gap: .28rem; }
+  .viewer-actions button { padding-inline: .35rem; }
+}

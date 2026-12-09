@@ -17,6 +17,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="gallery-viewer.css">
   <script src="site.js" defer></script>
 </head>
 <body>
@@ -53,7 +54,7 @@
     <section class="styles shell" id="styles" aria-labelledby="styles-title">
       <div class="section-heading">
         <h2 id="styles-title">Пять книжных оформлений</h2>
-        <p>Одна и та же страница из демо в пяти стилях. Нажмите на образец, чтобы рассмотреть его крупнее.</p>
+        <p>Начало одной главы с иллюстрацией в пяти стилях. Нажмите на образец, чтобы открыть его крупно и листать варианты.</p>
       </div>
       <ul class="style-grid" role="list">
         <li>
@@ -191,5 +192,25 @@ https://github.com/bigban20081-ops/print-book-layout/releases/latest
       </nav>
     </div>
   </footer>
+
+  <dialog class="style-viewer" id="style-viewer" aria-labelledby="viewer-title">
+    <div class="viewer-shell">
+      <header class="viewer-header">
+        <div class="viewer-heading" aria-live="polite">
+          <h2 id="viewer-title">Книжное оформление</h2>
+          <p class="viewer-count" id="viewer-count"></p>
+        </div>
+        <button type="button" class="button button-secondary viewer-close" data-viewer-close>Закрыть</button>
+      </header>
+      <div class="viewer-scroll" tabindex="0" role="region" aria-label="Образец страницы книги">
+        <img class="viewer-image" width="1120" height="1590" alt="" draggable="false">
+      </div>
+      <footer class="viewer-actions">
+        <button type="button" class="button button-secondary" data-viewer-step="-1">Предыдущий</button>
+        <button type="button" class="button button-secondary" data-viewer-zoom aria-pressed="false">Увеличить</button>
+        <button type="button" class="button button-primary" data-viewer-step="1">Следующий</button>
+      </footer>
+    </div>
+  </dialog>
 </body>
 </html>

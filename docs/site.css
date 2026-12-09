@@ -205,17 +205,31 @@ h3 { font-size: clamp(1.34rem, 2.2vw, 1.9rem); line-height: 1.12; }
   line-height: 1.45;
 }
 
-.style-sample strong { font-weight: 650; }
+.style-sample strong { font-weight: 650; text-wrap: balance; }
 .style-sample span { color: var(--muted); font-size: .82rem; }
 
-@media (max-width: 62rem) {
-  .style-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 1.5rem; }
+@media (max-width: 76rem) {
+  .style-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-inline-size: 58rem;
+    row-gap: 1.7rem;
+    margin-inline: auto;
+  }
+
+  .style-grid > li { grid-column: span 2; }
+  .style-grid > li:nth-last-child(2) { grid-column: 2 / span 2; }
 }
 
-@media (max-width: 39rem) {
-  .style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 46rem) {
+  .style-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .style-grid > li:nth-last-child(2) { grid-column: span 2; }
+  .style-grid > li:last-child { grid-column: 2 / span 2; }
   .style-sample figcaption { font-size: .83rem; }
   .style-sample span { font-size: .78rem; }
+}
+
+@media (max-width: 38rem) {
+  .style-sample strong { min-block-size: 2lh; }
 }
 
 .features {
@@ -311,9 +325,23 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 }
 .footer .wordmark { font-size: 1.18rem; }
 
-@media (max-width: 60rem) {
-  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); }
-  .demo-layout, .install { gap: 1.65rem 2rem; }
+@media (width > 46rem) and (width <= 76rem) {
+  .hero { gap: clamp(1.5rem, 3.15vw, 2.8rem); }
+  .hero h1 { font-size: clamp(2.35rem, 5vw, 3.75rem); }
+  .hero-art { aspect-ratio: 7 / 6; }
+}
+
+@media (width > 58rem) and (width <= 76rem) {
+  .demo-layout, .install {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: clamp(2rem, 4vw, 3.25rem);
+  }
+}
+
+@media (width > 46rem) and (width <= 58rem) {
+  .demo-layout, .install { grid-template-columns: minmax(0, 1fr); gap: 1.65rem; }
+  .demo-caption, .install-caption { max-inline-size: 41rem; }
+  .preview-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 }
 
 @media (max-width: 46rem) {

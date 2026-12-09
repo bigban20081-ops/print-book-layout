@@ -19,3 +19,79 @@ if (copyButton && copyStatus) {
     });
   }
 }
+
+const viewer = document.querySelector("#style-viewer");
+const samples = [...document.querySelectorAll(".style-sheet")];
+
+if (viewer && typeof viewer.showModal === "function" && samples.length) {
+  const title = viewer.querySelector("#viewer-title");
+  const count = viewer.querySelector("#viewer-count");
+  const image = viewer.querySelector(".viewer-image");
+  const viewport = viewer.querySelector(".viewer-scroll");
+  const closeButton = viewer.querySelector("[data-viewer-close]");
+  const zoomButton = viewer.querySelector("[data-viewer-zoom]");
+  let active = 0;
+  let opener;
+  let touchStart;
+
+  function setZoom(zoomed) {
+    viewport.classList.toggle("is-zoomed", zoomed);
+    zoomButton.setAttribute("aria-pressed", String(zoomed));
+    zoomButton.textContent = zoomed ? "Уменьшить" : "Увеличить";
+    viewport.scrollTo(0, 0);
+  }
+
+  function show(index) {
+    active = (index + samples.length) % samples.length;
+    const link = samples[active];
+    const label = link.closest(".style-sample").querySelector("figcaption strong").textContent;
+    title.textContent = label;
+    count.textContent = `${active + 1} из ${samples.length}`;
+    image.src = link.href;
+    image.alt = `Страница главы «Пустой причал» с иллюстрацией. Оформление «${label}».`;
+    viewport.scrollTo(0, 0);
+  }
+
+  for (const [index, link] of samples.entries()) {
+    link.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      opener = link;
+      setZoom(false);
+      show(index);
+      viewer.showModal();
+      closeButton.focus();
+    });
+  }
+
+  for (const button of viewer.querySelectorAll("[data-viewer-step]")) {
+    button.addEventListener("click", () => show(active + Number(button.dataset.viewerStep)));
+  }
+
+  zoomButton.addEventListener("click", () => setZoom(!viewport.classList.contains("is-zoomed")));
+  closeButton.addEventListener("click", () => viewer.close());
+  viewer.addEventListener("close", () => opener?.focus({ preventScroll: true }));
+  viewer.addEventListener("click", event => {
+    if (event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener("keydown", event => {
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!direction || (event.target === viewport && viewport.classList.contains("is-zoomed"))) return;
+    event.preventDefault();
+    show(active + direction);
+  });
+
+  viewport.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch" && event.isPrimary && !viewport.classList.contains("is-zoomed")) {
+      touchStart = [event.clientX, event.clientY];
+    }
+  });
+  viewport.addEventListener("pointercancel", () => { touchStart = undefined; });
+  viewport.addEventListener("pointerup", event => {
+    if (!touchStart || event.pointerType !== "touch" || !event.isPrimary) return;
+    const x = event.clientX - touchStart[0];
+    const y = event.clientY - touchStart[1];
+    touchStart = undefined;
+    if (Math.abs(x) > 48 && Math.abs(x) > 1.4 * Math.abs(y)) show(active + (x < 0 ? 1 : -1));
+  });
+}
