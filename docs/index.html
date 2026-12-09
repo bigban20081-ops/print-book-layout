@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print Book Layout — скилл для вёрстки печатных книг</title>
+  <meta name="description" content="Скилл для AI-агентов, который помогает собрать книжный макет в Typst, проверить PDF по ТЗ типографии и открыть книгу в браузере.">
+  <meta name="theme-color" content="#f7f5ef">
+  <link rel="canonical" href="https://bigban20081-ops.github.io/print-book-layout/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Print Book Layout — от рукописи до печатной книги">
+  <meta property="og:description" content="Вёрстка в Typst, проверки печатного PDF и живой HTML-пример с разворотами.">
+  <meta property="og:url" content="https://bigban20081-ops.github.io/print-book-layout/">
+  <meta property="og:image" content="https://bigban20081-ops.github.io/print-book-layout/assets/book-workbench.webp">
+  <meta property="og:image:alt" content="Раскрытая печатная книга рядом с книгой в бордовом переплёте.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="./" aria-label="Print Book Layout, главная">Print Book Layout</a>
+      <nav class="site-nav" aria-label="Разделы сайта">
+        <a href="#features">Возможности</a>
+        <a href="#demo">Пример</a>
+        <a href="#install">Установка</a>
+        <a class="repo-link" href="https://github.com/bigban20081-ops/print-book-layout">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Скилл для книжной вёрстки</p>
+        <h1 id="hero-title">От рукописи<br>до печатной книги</h1>
+        <p class="hero-intro">Передайте агенту главы, иллюстрации и ТЗ типографии. Скилл поможет собрать книжный макет в Typst, проверить PDF и открыть книгу в браузере.</p>
+        <div class="actions">
+          <a class="button button-primary" href="https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/print-book-layout-v1.2.1.zip">Скачать ZIP</a>
+          <a class="button button-secondary" href="#demo">Открыть пример</a>
+        </div>
+        <p class="hero-note">Стабильный выпуск <a href="https://github.com/bigban20081-ops/print-book-layout/releases/tag/v1.2.1">v1.2.1</a> <span aria-hidden="true">·</span> <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/LICENSE">Лицензия MIT</a></p>
+      </div>
+      <figure class="hero-art">
+        <img src="assets/book-workbench.webp" width="1280" height="960" alt="Раскрытая печатная книга и бордовый переплёт на светлом столе" fetchpriority="high">
+      </figure>
+    </section>
+
+    <section class="features shell" id="features" aria-labelledby="features-title">
+      <div class="section-heading">
+        <h2 id="features-title">Весь путь книжного макета</h2>
+        <p>От подготовки исходников до проверки конкретного PDF перед передачей в типографию.</p>
+      </div>
+      <div class="feature-list">
+        <article class="feature">
+          <h3>Подготовить рукопись</h3>
+          <p>Редакторские чек-листы, визуальный бриф и реестр рисунков помогают фиксировать одобренные материалы. Манифест хранит порядок глав и SHA-256 исходников.</p>
+        </article>
+        <article class="feature">
+          <h3>Собрать издание</h3>
+          <p>Шаблон Typst даёт основу для титула, глав, оглавления и обложки. Одна команда собирает PDF, рендерит полосы и сохраняет отчёт.</p>
+        </article>
+        <article class="feature">
+          <h3>Проверить перед печатью</h3>
+          <p>Сборка сверяет текст и оглавление, проверяет пустые полосы, формат, вылеты и безопасные поля по ТЗ. Ручная приёмка привязывается к SHA-256 PDF.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="demo-zone" id="demo" aria-labelledby="demo-title">
+      <div class="shell demo-layout">
+        <div class="demo-caption">
+          <h2 id="demo-title">Книга в браузере</h2>
+          <p>На пробном макете можно сменить оформление, открыть разворот и посмотреть кегль, поля и число листов в разделе «Параметры макета».</p>
+          <dl class="preview-list">
+            <div>
+              <dt><a href="demo/reading.html">HTML для чтения</a></dt>
+              <dd>Пять оформлений, кликабельное оглавление и просмотр по одной странице или разворотом.</dd>
+            </div>
+            <div>
+              <dt><a href="demo/print/index.html">Печатный просмотр</a></dt>
+              <dd>Фактические полосы PDF, размеры страницы и сведения о шрифтах.</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="demo-frame">
+          <iframe src="demo/reading.html" title="Интерактивный пример вёрстки книги" loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section class="install shell" id="install" aria-labelledby="install-title">
+      <div class="install-caption">
+        <h2 id="install-title">Установите скилл в проект</h2>
+        <p>Скопируйте запрос и отправьте его своему агенту. Для ручной установки распакуйте ZIP и поместите папку <code>print-book-layout</code> в каталог скиллов. В Codex для одного проекта это <code>.agents/skills/</code>.</p>
+        <p class="requirements">Для сборки нужны Python&nbsp;3.10+, Typst&nbsp;0.15+, Poppler и Tesseract OCR с языком <code>eng</code>.</p>
+        <a class="text-link" href="https://github.com/bigban20081-ops/print-book-layout/blob/main/print-book-layout/references/setup.md">Инструкция по установке программ</a>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-bar">
+          <p>Запрос для агента</p>
+          <button type="button" class="button button-secondary button-small" data-copy="install-prompt">Скопировать запрос</button>
+        </div>
+        <pre id="install-prompt" tabindex="0">Установи скилл print-book-layout в этот проект.
+Скачай ZIP стабильного релиза:
+https://github.com/bigban20081-ops/print-book-layout/releases/latest
+
+Распакуй папку print-book-layout целиком в каталог скиллов проекта. В Codex используй .agents/skills/. Прочитай SKILL.md и references/setup.md, проверь Typst, Poppler и Tesseract, выбери Python 3.10 или новее.
+
+Создай тестовый проект с помощью scripts/init-book.py. Собери PDF с помощью scripts/build-book.py и проверь статус pass в report.json. Создай оба HTML-просмотра через scripts/build-html.py. Сообщи путь установки и ссылки на артефакты.</pre>
+        <p id="copy-status" class="copy-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <a class="wordmark" href="./">Print Book Layout</a>
+      <nav aria-label="Ресурсы проекта">
+        <a href="https://github.com/bigban20081-ops/print-book-layout">GitHub</a>
+        <a href="https://github.com/bigban20081-ops/print-book-layout/releases/tag/v1.2.1">Версия v1.2.1</a>
+        <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/LICENSE">MIT</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

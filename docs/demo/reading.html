@@ -1,0 +1,1058 @@
+<!DOCTYPE html><html data-book-theme="literary" data-book-view="single" lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Линия отлива</title><style>/* Earlier theme work used Frontend Textbooks.
+MIT License
+
+Copyright (c) 2026 Tareq Ismail
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+/*
+ * Accent colors and typeface categories adapted from Frontend Textbooks.
+ * Copyright (c) 2026 Tareq Ismail. MIT license, see LICENSE.frontend-textbooks.
+ * https://github.com/onepixelaway/frontend-textbooks/blob/a9ee4488657a52c438dfca36b2bcd05084761cd6/themes/index.mjs#L9-L72
+ */
+
+:root {
+  color-scheme: light;
+  --surround: #e9ece9;
+  --paper: #fff;
+  --ink: #1b1814;
+  --muted: #65615d;
+  --rule: #d3d0cc;
+  --accent: #6c2d2a;
+  --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --body-face: Georgia, "PT Serif", "DejaVu Serif", "Times New Roman", serif;
+  --heading-face: var(--body-face);
+  --text-size: clamp(1rem, 0.89rem + 0.64cqw, 1.12rem);
+  --leading: 1.57;
+  --page-gutter: clamp(1rem, 10.5cqw, 3.8rem);
+  --heading-weight: 400;
+  --title-size: clamp(1.95rem, 9.2cqw, 3.2rem);
+  --chapter-size: clamp(1.5rem, 5.7cqw, 2rem);
+  --paragraph-gap: 0;
+  --paragraph-indent: 1.15em;
+  --title-align: center;
+  --chapter-align: center;
+}
+
+:root[data-book-theme="field-guide"] {
+  --ink: #202018;
+  --accent: #3f6f46;
+  --body-face: var(--sans);
+  --text-size: clamp(1rem, 0.92rem + 0.45cqw, 1.07rem);
+  --leading: 1.52;
+  --page-gutter: clamp(1rem, 8.7cqw, 3.15rem);
+  --heading-weight: 750;
+  --title-size: clamp(1.95rem, 8.5cqw, 3rem);
+  --chapter-size: clamp(1.5rem, 5.15cqw, 1.85rem);
+  --paragraph-gap: 0.58em;
+  --paragraph-indent: 0;
+  --title-align: start;
+  --chapter-align: start;
+}
+
+:root[data-book-theme="scholarly"] {
+  --ink: #191714;
+  --accent: #8d2f24;
+  --body-face: "Times New Roman", "Liberation Serif", "DejaVu Serif", serif;
+  --text-size: clamp(1rem, 0.94rem + 0.38cqw, 1.075rem);
+  --leading: 1.38;
+  --page-gutter: clamp(1rem, 11.6cqw, 4.1rem);
+  --heading-weight: 700;
+  --title-size: clamp(1.8rem, 7.7cqw, 2.65rem);
+  --chapter-size: clamp(1.4rem, 4.8cqw, 1.7rem);
+  --paragraph-gap: 0.18em;
+  --paragraph-indent: 0.9em;
+  --title-align: start;
+  --chapter-align: start;
+}
+
+:root[data-book-theme="children"] {
+  --ink: #27212b;
+  --accent: #903751;
+  --body-face: "Trebuchet MS", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --heading-face: Nunito, "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  --text-size: clamp(1.125rem, 0.98rem + 0.95cqw, 1.31rem);
+  --leading: 1.68;
+  --page-gutter: clamp(1.05rem, 9.5cqw, 3.4rem);
+  --heading-weight: 750;
+  --title-size: clamp(2.15rem, 9.4cqw, 3.3rem);
+  --chapter-size: clamp(1.65rem, 6.1cqw, 2.15rem);
+  --paragraph-gap: 0.65em;
+  --paragraph-indent: 0;
+}
+
+:root[data-book-theme="illustrated"] {
+  --ink: #222727;
+  --muted: #465858;
+  --rule: #c9d2d0;
+  --accent: #28596a;
+  --body-face: "Palatino Linotype", "PT Serif", Palatino, Georgia, "DejaVu Serif", serif;
+  --text-size: clamp(1rem, 0.91rem + 0.56cqw, 1.1rem);
+  --leading: 1.54;
+  --page-gutter: clamp(1rem, 7.7cqw, 2.75rem);
+  --title-size: clamp(2.05rem, 9.6cqw, 3.35rem);
+  --chapter-size: clamp(1.6rem, 6.2cqw, 2.15rem);
+  --paragraph-gap: 0.54em;
+  --paragraph-indent: 0;
+  --title-align: start;
+  --chapter-align: start;
+}
+
+html {
+  background: var(--surround);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  padding: clamp(0.75rem, 2.4vw, 1.7rem);
+}
+
+:root {
+  --book-leaf: 148mm;
+  --book-gutter: 0.6rem;
+}
+
+.book-frame,
+.theme-bar {
+  max-inline-size: var(--book-leaf);
+  margin-inline: auto;
+}
+
+.theme-bar {
+  --reader-border: #cbd4ce;
+  --reader-rail: #edf2ee;
+  --reader-accent: #264638;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 17.5rem) auto;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.875rem 1.25rem;
+  margin-block-end: clamp(0.875rem, 2.1vw, 1.5rem);
+  padding: 0.875rem clamp(0.875rem, 2.2vw, 1.125rem);
+  border: 1px solid var(--reader-border);
+  border-radius: 0.7rem;
+  background: var(--paper);
+  color: #23332c;
+  font: 600 0.875rem/1.4 var(--sans);
+}
+
+.book-control {
+  min-inline-size: 0;
+}
+
+.book-theme-control > label,
+.book-view-control > legend {
+  display: block;
+  margin-block-end: 0.4rem;
+  padding: 0;
+  color: #495c51;
+  font-size: 0.8125rem;
+}
+
+.theme-select {
+  position: relative;
+}
+
+.theme-select::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 1.05rem;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--reader-accent);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.theme-select select {
+  appearance: none;
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding-block: 0.55rem;
+  padding-inline: 0.75rem 2.5rem;
+  border: 1px solid var(--reader-border);
+  border-radius: 0.45rem;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.theme-select select:hover {
+  border-color: var(--reader-accent);
+}
+
+.book-view-control {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.book-view-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 0.5rem;
+  background: var(--reader-rail);
+}
+
+.book-view-options label {
+  position: relative;
+  cursor: pointer;
+}
+
+.book-view-options input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.book-view-options span {
+  box-sizing: border-box;
+  display: grid;
+  min-block-size: 2.35rem;
+  place-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.33rem;
+  text-align: center;
+}
+
+.book-view-options label:hover span {
+  background: #dce7df;
+}
+
+.book-view-options input:checked + span {
+  background: var(--reader-accent);
+  color: white;
+}
+
+.book-view-options input:focus-visible + span,
+.theme-bar select:focus-visible,
+.book a:focus-visible {
+  outline: 2px solid #37775e;
+  outline-offset: 3px;
+}
+
+@media (max-width: 32rem) {
+  .theme-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .theme-select select {
+    appearance: auto;
+  }
+
+  .theme-select::after {
+    display: none;
+  }
+
+  .book-view-options input:checked + span {
+    border: 1px solid Highlight;
+    color: Highlight;
+  }
+}
+
+.book-sheet {
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+@media screen {
+  [data-book-view="spread"] :is(.book-frame, .theme-bar) {
+    max-inline-size: calc(2 * var(--book-leaf) + var(--book-gutter));
+  }
+
+  [data-book-view="spread"] .book-frame {
+    block-size: var(--spread-height, auto);
+    overflow: clip;
+  }
+
+  [data-book-view="spread"] .book {
+    display: grid;
+    inline-size: calc(2 * var(--spread-leaf, var(--book-leaf)) + var(--book-gutter));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--book-gutter);
+    align-items: start;
+    transform: scale(var(--spread-scale, 1));
+    transform-origin: 0 0;
+  }
+
+  [data-book-view="spread"] .book-sheet:first-child {
+    grid-column: 2;
+  }
+
+  [data-book-view="spread"] .book[data-binding="right"] {
+    direction: rtl;
+  }
+
+  [data-book-view="spread"] .book-sheet:dir(ltr) {
+    direction: ltr;
+  }
+
+  [data-book-view="spread"] .book-sheet:dir(rtl) {
+    direction: rtl;
+  }
+
+}
+
+.book-page {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 1rem;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: max(42rem, calc(100cqw * 1.418919));
+  margin-block: 0 0.85rem;
+  padding: clamp(1.8rem, 10cqw, 3.6rem) var(--page-gutter) clamp(1.15rem, 5.6cqw, 2rem);
+  row-gap: 0.85rem;
+  background: var(--paper);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 11%);
+  color: var(--ink);
+  font: var(--text-size)/var(--leading) var(--body-face);
+  overflow-wrap: break-word;
+}
+
+.book-page[data-overflow] {
+  grid-template-rows: auto 1rem;
+  min-block-size: max(42rem, calc(100cqw * 1.418919));
+  block-size: auto;
+}
+
+.book-page-content {
+  display: flow-root;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.book-folio {
+  align-self: end;
+  color: var(--muted);
+  font: 0.72rem/1 var(--body-face);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+}
+
+[data-book-theme="field-guide"] .book-folio,
+[data-book-theme="scholarly"] .book-folio,
+[data-book-theme="illustrated"] .book-folio {
+  text-align: end;
+}
+
+[data-book-theme="children"] .book-folio {
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
+.book :where(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1.2em 0.48em;
+  font-family: var(--heading-face);
+  font-weight: var(--heading-weight);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+
+.book :where(h1, h2) {
+  font-size: var(--chapter-size);
+}
+
+.book :where(h3, h4) {
+  font-size: 1.13em;
+  font-weight: max(var(--heading-weight), 600);
+}
+
+.book-page-content > :first-child,
+.book-header > :first-child {
+  margin-block-start: 0;
+}
+
+.book-page-content > :last-child {
+  margin-block-end: 0;
+}
+
+.title-page .book-page-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  text-align: var(--title-align);
+}
+
+.title-page .book-page-content > * {
+  flex: none;
+}
+
+.title-page .book-header {
+  margin-block: 0.65rem 1rem;
+}
+
+.book .book-title,
+.title-page h1 {
+  margin: 0;
+  font-size: var(--title-size);
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+
+.title-page .book-page-content > p {
+  margin-block: 0.2em;
+  color: var(--muted);
+  font-size: 0.95em;
+  text-indent: 0;
+}
+
+[data-book-theme="field-guide"] .title-page .book-page-content {
+  justify-content: flex-start;
+  padding-block-start: clamp(3rem, 17cqw, 6rem);
+}
+
+[data-book-theme="field-guide"] .title-page .book-header {
+  border-inline-start: 0.2rem solid var(--accent);
+  padding-inline-start: 0.7rem;
+}
+
+[data-book-theme="scholarly"] .title-page .book-page-content {
+  justify-content: flex-start;
+  padding-block-start: clamp(3.75rem, 23cqw, 8rem);
+}
+
+[data-book-theme="scholarly"] .title-page .book-header {
+  padding-block-end: 0.65rem;
+  border-block-end: 1px solid var(--rule);
+}
+
+[data-book-theme="children"] .book .book-title,
+[data-book-theme="children"] .chapter-page .book-page-content > :where(h1, h2):first-child {
+  color: var(--accent);
+  letter-spacing: 0;
+}
+
+[data-book-theme="illustrated"] .title-page .book-header {
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--accent);
+}
+
+.chapter-page .book-page-content > :where(h1, h2):first-child {
+  margin-block: clamp(0.75rem, 4cqw, 1.4rem) 1em;
+  text-align: var(--chapter-align);
+}
+
+[data-book-theme="field-guide"] .chapter-page .book-page-content > :where(h1, h2):first-child {
+  margin-block-start: 0;
+  padding-block-end: 0.45em;
+  border-block-end: 2px solid var(--rule);
+}
+
+[data-book-theme="scholarly"] .chapter-page .book-page-content > :where(h1, h2):first-child {
+  margin-block-start: 0;
+  margin-block-end: 0.72em;
+}
+
+.book p {
+  margin-block: 0 var(--paragraph-gap);
+}
+
+.book p + p {
+  text-indent: var(--paragraph-indent);
+}
+
+.book p + .book-kept > p:first-child {
+  text-indent: var(--paragraph-indent);
+}
+
+.book-kept {
+  display: flow-root;
+}
+
+.book p[data-continuation] {
+  text-indent: 0;
+}
+
+.book :where(ol, ul) {
+  margin-block: 0.45em 0.7em;
+  padding-inline-start: 1.55em;
+}
+
+.book li + li {
+  margin-block-start: 0.18em;
+}
+
+.book a {
+  color: var(--accent);
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.15em;
+}
+
+.book [role="doc-toc"] > :where(h1, h2) {
+  margin: 0 0 0.85em;
+  text-align: var(--chapter-align);
+}
+
+.book [role="doc-toc"] ol {
+  margin-block-start: 0.6em;
+}
+
+.book [role="doc-toc"] li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.book blockquote {
+  margin: 0.8em 0 0.8em 0.7em;
+  padding-inline-start: 0.8em;
+  border-inline-start: 1px solid var(--rule);
+}
+
+.book figure {
+  margin: 1em 0;
+  text-align: center;
+}
+
+.book :is(img, svg, video) {
+  max-inline-size: min(100%, var(--fit-width, 100%));
+  block-size: auto;
+}
+
+.book figure :is(img, svg, video) {
+  margin-inline: auto;
+  vertical-align: middle;
+}
+
+.book figcaption {
+  margin-block-start: 0.48em;
+  color: var(--muted);
+  font: 0.83em/1.4 var(--body-face);
+}
+
+[data-book-theme="illustrated"] .book figure {
+  margin-block: 1.25em 1.55em;
+}
+
+[data-book-theme="illustrated"] .book figcaption {
+  margin-block-start: 0.65em;
+  padding-block-start: 0.54em;
+  border-block-start: 1px solid var(--rule);
+  font: 500 0.78em/1.5 var(--sans);
+  text-align: start;
+}
+
+.book table {
+  display: block;
+  max-inline-size: 100%;
+  margin-block: 0.75em;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.91em;
+  text-align: start;
+}
+
+.book :is(th, td) {
+  padding: 0.32em 0.65em;
+  border-block-end: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.book th {
+  border-block-end-color: var(--muted);
+}
+
+.book pre {
+  padding: 0.6em;
+  border: 1px solid var(--rule);
+  overflow-x: auto;
+}
+
+@page {
+  size: A5;
+  margin: 0;
+}
+
+@media print {
+  html {
+    background: white;
+  }
+
+  body {
+    padding: 0;
+  }
+
+  .theme-bar {
+    display: none;
+  }
+
+  .book,
+  .book-page {
+    inline-size: 148mm;
+  }
+
+  .book-page {
+    block-size: 210mm;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  .book-sheet:not(:last-child) {
+    break-after: page;
+  }
+
+  .book-page[data-overflow] {
+    min-block-size: 210mm;
+    block-size: auto;
+  }
+
+  .book :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid-page;
+  }
+
+  .book :is(.book-kept, figure, tr) {
+    break-inside: avoid-page;
+  }
+
+  .book :is(p, li) {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .book table {
+    display: table;
+    inline-size: 100%;
+    table-layout: fixed;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .book pre {
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+}
+.layout-details {
+  min-inline-size: 0;
+  color: #23332c;
+  font: 500 0.875rem/1.45 system-ui, sans-serif;
+}
+
+.theme-bar > .layout-details {
+  grid-column: 1 / -1;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--reader-border);
+}
+
+.print-header > .layout-details {
+  margin-block-start: 0.85rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #cbd4ce;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.layout-details > summary {
+  color: #264638;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.layout-details > summary:focus-visible {
+  outline: 2px solid #37775e;
+  outline-offset: 3px;
+}
+
+.layout-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.65rem 1rem;
+  margin-block: 0.8rem 0.2rem;
+}
+
+.layout-details dl > div {
+  min-inline-size: 0;
+}
+
+.layout-details dt {
+  color: #495c51;
+  font-size: 0.77rem;
+}
+
+.layout-details dd {
+  margin: 0.18rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .layout-details {
+    display: none;
+  }
+}
+</style></head><body><aside class="theme-bar" aria-label="Настройки чтения"><div class="book-control book-theme-control"><label for="book-theme">Оформление</label><div class="theme-select"><select id="book-theme"><option value="literary" selected>Классическая проза</option><option value="field-guide">Практическое руководство</option><option value="scholarly">Академическое издание</option><option value="children">Детская книга</option><option value="illustrated">Иллюстрированное эссе</option></select></div></div><fieldset class="book-control book-view-control" id="book-view"><legend>Вид</legend><div class="book-view-options"><label><input type="radio" name="book-view" value="single" checked><span>Страница</span></label><label><input type="radio" name="book-view" value="spread"><span>Разворот</span></label></div></fieldset><details class="layout-details"><summary>Параметры макета</summary><dl><div><dt>Гарнитуры основного текста по порядку</dt><dd data-layout="font">—</dd></div><div><dt>Кегль основного текста</dt><dd data-layout="size">—</dd></div><div><dt>Межстрочный интервал</dt><dd data-layout="leading">—</dd></div><div><dt>Заголовок главы</dt><dd data-layout="heading">—</dd></div><div><dt>Абзацный отступ и интервал после</dt><dd data-layout="paragraph">—</dd></div><div><dt>Поля листа</dt><dd data-layout="margins">—</dd></div><div><dt>Обычный лист в браузере</dt><dd data-layout="leaf">—</dd></div><div><dt>Ширина текстовой колонки</dt><dd data-layout="measure">—</dd></div><div><dt>Листов в HTML</dt><dd data-layout="count">—</dd></div><div><dt>Масштаб просмотра</dt><dd data-layout="scale">—</dd></div></dl></details></aside><div class="book-frame"><main class="book" data-binding="left"><header class="book-header"><h1 class="book-title">Линия отлива</h1></header><nav role="doc-toc"><h2>Содержание</h2><ol style="list-style-type: none"><li><a href="#loc-1">Пустой причал</a></li><li><a href="#loc-2">Вторая запись</a></li></ol></nav><h2 id="loc-1">Пустой причал</h2><p>К вечеру вода отошла от свай, и под настилом показались мокрые камни. Тамара спустилась на нижнюю ступеньку. Днём она видела отсюда только воду, а теперь могла дотянуться до гальки носком ботинка.</p><p>На скамье лежала жестяная коробка. Внутри была тетрадь в клеёнчатой обложке. На первой странице стояла вчерашняя дата и одна строка: <em>«Утром лестница была сухой до четвёртой ступени».</em></p><p>Тамара записала, где проходит мокрый след сегодня. Потом спрятала коробку под скамью. Хотелось узнать, кто придёт к ней следующим.</p><h2 id="loc-2">Вторая запись</h2><p>Наутро скамья была занята. Пожилой мужчина сидел у края и вытряхивал песок из жестяной коробки. Увидев Тамару, он подвинулся и открыл тетрадь.</p><p>— Это вы про ступеньку написали?</p><p>Она кивнула. Мужчина достал из кармана короткий карандаш и протянул ей. Так у вчерашней записи появилась вторая дата, а рядом — время. Тамара осталась на причале ждать, пока вода коснётся нижней ступени.</p></main></div><script>(() => {
+  const book = document.querySelector(".book");
+  const frame = book.parentElement;
+  const maxLeafWidth = parseFloat(getComputedStyle(frame).maxInlineSize);
+  const picker = document.querySelector("#book-theme");
+  const view = document.querySelector("#book-view");
+  const details = new Map(Array.from(document.querySelectorAll("[data-layout]"),
+    item => [item.dataset.layout, item]));
+  const decimal = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+  const source = Array.from(book.childNodes).flatMap(node => {
+    if (node.nodeType !== Node.ELEMENT_NODE || !node.matches("main")) return [node];
+    if (node.id && !book.id) book.id = node.id;
+    return Array.from(node.childNodes);
+  });
+  const blocks = [];
+  for (const node of source) {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      blocks.push(node);
+    } else if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+      const paragraph = document.createElement("p");
+      paragraph.append(node.cloneNode());
+      blocks.push(paragraph);
+    }
+  }
+  if (!blocks.length) return;
+
+  const contents = book.querySelector('nav[role="doc-toc"]');
+  const targets = new Set(Array.from(contents?.querySelectorAll('li > a[href^="#"]') ?? [])
+    .filter(link => !link.parentElement.parentElement.parentElement.closest("li"))
+    .map(link => link.getAttribute("href").slice(1)));
+  const titleIndex = blocks.findIndex(block => block.matches(".book-header, h1:not([id])"));
+  const headings = blocks.filter((block, index) => block.matches("h1, h2, h3, h4, h5, h6") &&
+    index !== titleIndex && block !== blocks[0]);
+  const chapterLevel = headings.map(block => block.tagName).sort()[0];
+
+  function isChapter(block) {
+    return block.matches("h1, h2, h3, h4, h5, h6") &&
+      (targets.size ? targets.has(block.id) : block.tagName === chapterLevel);
+  }
+
+  function isIllustration(block) {
+    return block.matches("img, picture, svg") ||
+      (block.matches("figure") && block.querySelector("img, picture, svg"));
+  }
+
+  function proseLength(block) {
+    if (!block?.matches("p, blockquote, ul, ol, dl") || block.querySelector("img, picture, svg")) return 0;
+    return block.textContent.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+  }
+
+  function groupIllustrations() {
+    const groups = [];
+    for (let index = 0; index < blocks.length; index += 1) {
+      const current = blocks[index];
+      if (!isIllustration(current)) {
+        groups.push([current]);
+        continue;
+      }
+
+      const figures = [current];
+      while (blocks[index + 1] && isIllustration(blocks[index + 1])) {
+        figures.push(blocks[++index]);
+      }
+      const context = [];
+      let words = 0;
+      while (words < 32 && context.length < 4) {
+        const previous = groups.at(-1);
+        const length = previous?.length === 1 ? proseLength(previous[0]) : 0;
+        if (!length) break;
+        context.unshift(groups.pop()[0]);
+        words += length;
+      }
+      if (context.length) {
+        groups.push([...context, ...figures]);
+      } else {
+        while (words < 32 && context.length < 4 && proseLength(blocks[index + 1])) {
+          const next = blocks[++index];
+          context.push(next);
+          words += proseLength(next);
+        }
+        groups.push([...figures, ...context]);
+      }
+    }
+    return groups;
+  }
+
+  const groupedBlocks = groupIllustrations();
+  const originalIndex = new Map(blocks.map((block, index) => [block, index]));
+
+  function splitParagraph(paragraph, area, container = area) {
+    if (!paragraph.matches("p") || paragraph.querySelector("img, math, svg, br, [id]")) return null;
+    const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    const breaks = [];
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      for (const match of text.data.matchAll(/\s+/gu)) breaks.push([text, match.index + match[0].length]);
+    }
+    if (breaks.length < 10) return null;
+
+    const range = document.createRange();
+    function fragment(index, head) {
+      range.selectNodeContents(paragraph);
+      if (head) range.setEnd(...breaks[index]);
+      else range.setStart(...breaks[index]);
+      const part = paragraph.cloneNode(false);
+      part.append(range.cloneContents());
+      if (!head) {
+        part.removeAttribute("id");
+        part.dataset.continuation = "";
+      }
+      return part;
+    }
+
+    let low = 4;
+    let high = breaks.length - 6;
+    let best = -1;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const sample = fragment(middle, true);
+      container.append(sample);
+      const fits = area.scrollHeight <= area.clientHeight + 1;
+      sample.remove();
+      if (fits) {
+        best = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    function lines(part) {
+      container.append(part);
+      const count = part.offsetHeight / parseFloat(getComputedStyle(part).lineHeight);
+      part.remove();
+      return Math.round(count);
+    }
+
+    while (best >= 4) {
+      const start = fragment(best, true);
+      if (lines(start) < 2) break;
+      const end = fragment(best, false);
+      if (lines(end) >= 2) return [start, end];
+      best -= 1;
+    }
+    return null;
+  }
+
+  function splitBlock(block, area) {
+    if (!block.matches(".book-kept")) return splitParagraph(block, area);
+    const first = block.firstElementChild;
+    if (first.matches("p")) {
+      const remainingWords = Array.from(block.children).slice(1)
+        .reduce((count, element) => count + proseLength(element), 0);
+      if (remainingWords >= 20 && area.childElementCount) {
+        area.append(first);
+        const fits = area.scrollHeight <= area.clientHeight + 1;
+        first.remove();
+        if (fits) return [first, block];
+        block.prepend(first);
+      }
+      const parts = splitParagraph(first, area);
+      if (!parts) return null;
+      first.replaceWith(parts[1]);
+      return [parts[0], block];
+    }
+    const last = block.lastElementChild;
+    if (!last.matches("p")) return null;
+    last.remove();
+    area.append(block);
+    const parts = splitParagraph(last, area, block);
+    block.remove();
+    block.append(parts ? parts[0] : last);
+    return parts ? [block, parts[1]] : null;
+  }
+
+  function fitFigure(block, area) {
+    const image = block.matches("img") ? block :
+      block.querySelector(":scope > img, :scope > figure > img");
+    if (!image) return false;
+    const width = image.offsetWidth;
+    const height = image.offsetHeight;
+    const excess = area.scrollHeight - area.clientHeight + 2;
+    if (height <= 0 || excess > height * 0.27) return false;
+    image.style.setProperty("--fit-width", `${Math.floor(width * (1 - excess / height))}px`);
+    if (area.scrollHeight <= area.clientHeight + 1) return true;
+    image.style.removeProperty("--fit-width");
+    return false;
+  }
+
+  function fitSpread() {
+    if (document.documentElement.dataset.bookView !== "spread") return;
+    const available = frame.getBoundingClientRect().width;
+    book.style.setProperty("--spread-leaf", `${Math.min(maxLeafWidth, available)}px`);
+    const width = parseFloat(getComputedStyle(book).width);
+    book.style.setProperty("--spread-scale", Math.min(1, available / width));
+    frame.style.setProperty("--spread-height", `${book.getBoundingClientRect().height}px`);
+  }
+
+  function updateDetails() {
+    const leaf = book.querySelector(".book-page:not([data-overflow])") ?? book.querySelector(".book-page");
+    const chapter = book.querySelector(".chapter-page .book-page-content") ??
+      Array.from(book.querySelectorAll(".book-page-content")).find(area => area.querySelector("p:not(figure p)"));
+    const paragraph = chapter?.querySelector("p:not(figure p)");
+    const regular = getComputedStyle(paragraph ?? leaf);
+    const followup = chapter?.querySelector("p + p:not(figure p)");
+    const spacing = getComputedStyle(followup ?? paragraph ?? leaf);
+    const heading = chapter?.querySelector(":scope > :is(h1, h2, h3, h4, h5, h6)");
+    const paper = getComputedStyle(leaf);
+    const scale = document.documentElement.dataset.bookView === "spread"
+      ? Number(book.style.getPropertyValue("--spread-scale")) : 1;
+    const px = value => `${decimal.format(parseFloat(value))} px`;
+    const fontSize = value => `${px(value)} / ${decimal.format(parseFloat(value) * 0.75)} пт`;
+    const leading = parseFloat(regular.lineHeight);
+    const values = {
+      font: regular.fontFamily,
+      size: fontSize(regular.fontSize),
+      leading: Number.isFinite(leading)
+        ? `${px(regular.lineHeight)} (×${decimal.format(leading / parseFloat(regular.fontSize))})`
+        : "Автоматический",
+      heading: heading ? fontSize(getComputedStyle(heading).fontSize) : "—",
+      paragraph: `${px(spacing.textIndent)} / ${px(spacing.marginBlockEnd)}`,
+      margins: `сверху ${px(paper.paddingTop)} · справа ${px(paper.paddingRight)} · снизу ${px(paper.paddingBottom)} · слева ${px(paper.paddingLeft)}`,
+      leaf: `${decimal.format(parseFloat(paper.width))} × ${px(paper.height)}`,
+      measure: px(getComputedStyle(chapter ?? leaf.firstElementChild).width),
+      count: decimal.format(book.childElementCount),
+      scale: `${decimal.format(scale * 100)} %`,
+    };
+    for (const [key, element] of details) element.textContent = values[key];
+  }
+
+  function paginate() {
+    const firstVisible = Array.from(book.querySelectorAll("[data-book-block]"))
+      .find(node => node.getBoundingClientRect().bottom > 40);
+    book.replaceChildren();
+    let page;
+    let area;
+    let number = 0;
+    let hasBody = false;
+
+    function startPage(kind = "") {
+      const sheet = document.createElement("div");
+      sheet.className = "book-sheet";
+      page = document.createElement("section");
+      page.className = "book-page";
+      if (kind) page.classList.add(kind);
+      area = document.createElement("div");
+      area.className = "book-page-content";
+      const folio = document.createElement("footer");
+      folio.className = "book-folio";
+      page.append(area, folio);
+      sheet.append(page);
+      book.append(sheet);
+      if (hasBody) {
+        folio.textContent = ++number;
+        folio.setAttribute("aria-label", `Страница ${number}`);
+      }
+    }
+
+    function place(element) {
+      let block = element;
+      while (true) {
+        if (page.hasAttribute("data-overflow")) startPage();
+        area.append(block);
+        if (area.scrollHeight <= area.clientHeight + 1 || fitFigure(block, area)) return;
+        block.remove();
+        const parts = splitBlock(block, area);
+        if (parts) {
+          area.append(parts[0]);
+          block = parts[1];
+          startPage();
+        } else if (area.childElementCount) {
+          startPage();
+        } else {
+          page.dataset.overflow = "";
+          area.append(block);
+          return;
+        }
+      }
+    }
+
+    startPage(titleIndex >= 0 ? "title-page" : "");
+    for (const group of groupedBlocks) {
+      const [original] = group;
+      if (original === contents) {
+        if (area.childElementCount) startPage("contents-page");
+        else page.classList.add("contents-page");
+      } else if (isChapter(original)) {
+        hasBody = true;
+        if (area.childElementCount) startPage("chapter-page");
+        else {
+          page.classList.replace("title-page", "chapter-page");
+          page.classList.add("chapter-page");
+          const folio = page.querySelector(".book-folio");
+          folio.textContent = ++number;
+          folio.setAttribute("aria-label", `Страница ${number}`);
+        }
+      }
+      const elements = group.map(source => {
+        const element = source.cloneNode(true);
+        element.dataset.bookBlock = originalIndex.get(source);
+        return element;
+      });
+      if (elements.length === 1) {
+        place(elements[0]);
+      } else {
+        const kept = document.createElement("div");
+        kept.className = "book-kept";
+        kept.append(...elements);
+        place(kept);
+      }
+    }
+    fitSpread();
+    updateDetails();
+    if (firstVisible) {
+      const replacement = book.querySelector(`[data-book-block="${firstVisible.dataset.bookBlock}"]`);
+      if (replacement && window.scrollY > 50) replacement.scrollIntoView();
+    } else if (location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  }
+
+  picker.addEventListener("change", () => {
+    document.documentElement.dataset.bookTheme = picker.value;
+    paginate();
+  });
+  view.addEventListener("change", ({ target }) => {
+    const sheet = Array.from(book.children).find(element => element.getBoundingClientRect().bottom > 40);
+    const top = sheet?.getBoundingClientRect().top;
+    document.documentElement.dataset.bookView = target.value;
+    fitSpread();
+    updateDetails();
+    if (sheet && window.scrollY > 50) window.scrollBy(0, sheet.getBoundingClientRect().top - top);
+  });
+  paginate();
+  let leafWidth = book.firstElementChild.clientWidth;
+  let frameWidth = frame.clientWidth;
+  new ResizeObserver(() => {
+    if (frame.clientWidth !== frameWidth) {
+      frameWidth = frame.clientWidth;
+      fitSpread();
+      updateDetails();
+    }
+    if (book.firstElementChild.clientWidth !== leafWidth) {
+      leafWidth = book.firstElementChild.clientWidth;
+      paginate();
+    }
+  }).observe(frame);
+})();
+</script></body></html>
