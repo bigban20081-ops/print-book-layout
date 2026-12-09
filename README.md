@@ -4,6 +4,21 @@
 
 ## Установка
 
+### Попросите своего агента установить скилл
+
+Скопируйте этот запрос в чат с агентом в нужном проекте.
+
+```text
+Установи скилл print-book-layout для этого проекта.
+Скачай ZIP со страницы стабильного релиза.
+https://github.com/bigban20081-ops/print-book-layout/releases/latest
+Распакуй папку print-book-layout целиком в каталог скиллов проекта.
+Для Codex это .agents/skills/ в корне проекта.
+Проверь, что SKILL.md и остальные файлы на месте, и сообщи путь установки.
+```
+
+### Ручная установка
+
 Скачайте ZIP со страницы [стабильного релиза](https://github.com/bigban20081-ops/print-book-layout/releases/latest) и распакуйте его. Скопируйте папку `print-book-layout` целиком в каталог навыков агента. Если используете Git, для воспроизводимой установки укажите тег выбранного релиза при клонировании. [Документация Codex](https://learn.chatgpt.com/docs/build-skills) · [Формат Agent Skills](https://agentskills.io/specification)
 
 ```sh
