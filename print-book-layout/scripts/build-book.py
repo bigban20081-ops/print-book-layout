@@ -17,6 +17,7 @@ from urllib.parse import quote
 if __name__ == "__main__" and sys.version_info < (3, 10):
     raise SystemExit("Для сборки нужен Python 3.10 или новее. Проверь версию командой python3 --version.")
 
+from blank_pages import BlankPageCheckError, find_blank_pages
 from book_manifest import (
     ManifestError,
     load_manifest,
@@ -290,10 +291,19 @@ def render_pages(pdf, output, page_count):
                  {"directory": directory.name, "dpi": RENDER_DPI, "count": len(renders)})
 
 
+def check_blank_pages(pdf, page_count):
+    pages = find_blank_pages(pdf, page_count)
+    details = {"pages": pages, "checked_pages": page_count}
+    if pages:
+        numbers = ", ".join(map(str, pages))
+        return Check("fail", f"Пустые страницы PDF по физической нумерации — {numbers}.", details)
+    return Check("pass", f"Пустых страниц нет. Проверено {page_count} стр. PDF.", details)
+
+
 def record(checks, key, inspect, *arguments):
     try:
         checks[key] = inspect(*arguments)
-    except (CheckError, ManifestError, OSError) as error:
+    except (BlankPageCheckError, CheckError, ManifestError, OSError) as error:
         checks[key] = Check("fail", str(error))
     return checks[key]
 
@@ -309,6 +319,7 @@ def inspect_pdf(checks, pdf, trim_mm, expected_pages, font_prefixes, min_ppi):
     raster = record(checks, "raster_inventory", inventory_rasters, pdf)
     if raster.status == "pass":
         record(checks, "image_resolution", check_resolution, raster.details["images"], min_ppi)
+    record(checks, "blank_pages", check_blank_pages, pdf, pages)
     record(checks, "renders", render_pages, pdf, pdf.parent, pages)
 
 
@@ -378,12 +389,14 @@ def bind_pdf_review(root, review, actual_sha256):
         review.update(status="fail", declared_status="pass", diagnostic=str(error))
 
 
-def check_pdf_acceptance(reviews):
+def check_pdf_acceptance(reviews, blank_check):
     applicable = [review for review in reviews
                   if review.get("scope") == "pdf" and review["status"] != "not_applicable"]
     errors = [f"{review['name']}: {review['diagnostic']}" for review in applicable if review["status"] == "fail"]
     if errors:
         return Check("fail", "\n".join(errors))
+    if blank_check.status == "fail":
+        return Check("fail", f"Приёмка заблокирована проверкой пустых страниц. {blank_check.summary}")
     if not applicable:
         return Check("skipped", "Решения по приёмке PDF не заданы.")
     if any(review["status"] == "pending" for review in applicable):
@@ -406,11 +419,15 @@ def inspect_with_manifest(checks, path, pdf):
         inspect_pdf(checks, pdf, manifest.trim_mm, manifest.expected_pages, manifest.font_prefixes, manifest.min_ppi)
     reviews = []
     actual_sha256 = checks["pdf"].details.get("sha256")
+    blank_check = checks["blank_pages"]
     report_directory = pdf.parent.resolve()
     for review in manifest.reviews:
         entry = dict(review)
         if (entry.get("scope"), entry["status"]) == ("pdf", "pass"):
             bind_pdf_review(manifest.root, entry, actual_sha256)
+            if entry["status"] == "pass" and blank_check.status == "fail":
+                entry.update(status="fail", declared_status="pass",
+                             diagnostic=f"Приёмка заблокирована проверкой пустых страниц. {blank_check.summary}")
         if review.get("path"):
             target = manifest.root / review["path"]
             try:
@@ -420,7 +437,7 @@ def inspect_with_manifest(checks, path, pdf):
             else:
                 entry["link"] = quote(relative)
         reviews.append(entry)
-    checks["pdf_acceptance"] = check_pdf_acceptance(reviews)
+    checks["pdf_acceptance"] = check_pdf_acceptance(reviews, blank_check)
     return str(manifest.entry), identity, reviews
 
 
@@ -451,7 +468,8 @@ def write_reports(output, report, labels):
         lines += ["Режим — пробная сборка. Проверки ограничены техническими параметрами PDF.", ""]
     if report["pdf_sha256"]:
         pdf_label = "PDF"
-        if report["checks"].get("pdf_acceptance", {}).get("status") == "fail":
+        if any(report["checks"].get(key, {}).get("status") == "fail"
+               for key in ("blank_pages", "pdf_acceptance")):
             pdf_label = "Пробный PDF сохранён для просмотра"
         lines += [f"{pdf_label} — `book.pdf`", f"SHA-256 — `{report['pdf_sha256']}`", ""]
     lines += ["| Проверка | Статус | Результат |", "| --- | --- | --- |"]
@@ -468,7 +486,7 @@ def write_reports(output, report, labels):
         }
         review_scopes = {"inputs": "Исходники", "pdf": "PDF"}
         lines += ["", "## Ручная приёмка по манифесту", "",
-                  "Решения внесены вручную. Для приёмки PDF сверяется SHA-256. Допуск в печать согласуется отдельно.",
+                  "Решения внесены вручную. Для приёмки PDF сверяется SHA-256 и проверяются пустые страницы. Допуск в печать согласуется отдельно.",
                   "", "| Этап | Область | Статус | Подтверждение | Примечание |", "| --- | --- | --- | --- | --- |"]
         for review in report["reviews"]:
             evidence = f"[Документ]({review['link']})" if review.get("link") else ""
@@ -511,6 +529,7 @@ def main():
         "fonts": "Шрифты",
         "raster_inventory": "Растры",
         "image_resolution": "Разрешение растров",
+        "blank_pages": "Пустые страницы PDF",
         "renders": "Рендеры страниц",
         "visual_review": "Визуальная приёмка",
         "pdf_x": "PDF/X и параметры типографии",

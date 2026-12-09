@@ -32,7 +32,7 @@ python3 print-book-layout/scripts/init-book.py my-book
 python3 print-book-layout/scripts/build-book.py --manifest my-book/book.json --output-dir my-book/build/proof
 ```
 
-На Windows с Python Launcher используйте `py -3` вместо `python3`. В выходной папке появятся `book.pdf`, рендеры страниц, `report.md` и `report.json`. Чтобы собрать свой макет, обновите [список входов и настроек](print-book-layout/references/build-manifest.md) после согласования файлов. Для пробы обложки используйте `my-book/cover.json` и отдельный выходной каталог.
+На Windows с Python Launcher используйте `py -3` вместо `python3`. В выходной папке появятся `book.pdf`, рендеры страниц, `report.md` и `report.json`. Если сборка находит пустые полосы, она возвращает ошибку, а отчёт указывает их физические номера. Чтобы собрать свой макет, обновите [список входов и настроек](print-book-layout/references/build-manifest.md) после согласования файлов. Для пробы обложки используйте `my-book/cover.json` и отдельный выходной каталог.
 
 Для работы с агентом можно использовать такой запрос:
 

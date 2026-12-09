@@ -44,10 +44,13 @@ class ManifestBuildTests(unittest.TestCase):
     def write_manifest(self):
         self.config.write_text(json.dumps(self.manifest, ensure_ascii=False), encoding="utf-8")
 
-    def build(self, output_name):
+    def build(self, output_name, *, source=None):
         output = self.project / output_name
+        inputs = ["--manifest", str(self.config)] if source is None else [
+            str(source), "--trim-mm", "145", "210",
+        ]
         process = subprocess.run(
-            [sys.executable, str(RUNNER), "--manifest", str(self.config), "--output-dir", str(output)],
+            [sys.executable, str(RUNNER), *inputs, "--output-dir", str(output)],
             text=True,
             capture_output=True,
             timeout=30,
@@ -130,11 +133,58 @@ class ManifestBuildTests(unittest.TestCase):
                 self.assertEqual(report["reviews"][0]["status"], "fail")
                 self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
 
+    def test_blank_page_blocks_pdf_acceptance_with_matching_hash(self):
+        entry = self.project / "four-pages.typ"
+        entry.write_text(
+            '#set document(date: none)\n'
+            '#set page(width: 145mm, height: 210mm)\n'
+            'First page with text.\n'
+            '#pagebreak()\n'
+            '#pagebreak()\n'
+            '#rect(width: 30mm, height: 30mm, fill: blue)\n'
+            '#page(fill: yellow)[]\n',
+            encoding="utf-8",
+        )
+        process, output, report = self.build("blank-proof", source=entry)
+        self.assertEqual(process.returncode, 1, report)
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["checks"]["blank_pages"]["status"], "fail")
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["pages"], [2, 4])
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["checked_pages"], 4)
+        digest = hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest()
+
+        review = self.project / "review.md"
+        review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.update(
+            entry=entry.name,
+            chapters=[],
+            files=[],
+            expected_pages=4,
+            reviews=[{
+                "name": "Визуальная приёмка",
+                "scope": "pdf",
+                "status": "pass",
+                "path": "review.md",
+            }],
+        )
+        self.pin(entry)
+
+        process, output, report = self.build("blank-approval")
+        self.assertEqual(process.returncode, 1, report)
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["pages"], [2, 4])
+        self.assertEqual(report["checks"]["pdf_acceptance"]["status"], "fail")
+        self.assertEqual(report["reviews"][0]["status"], "fail")
+        self.assertEqual(report["pdf_sha256"], digest)
+        self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
+
     @unittest.skipUnless(shutil.which("pdftotext"), "requires pdftotext")
     def test_starter_has_no_blank_pages_between_chapters(self):
         process, output, report = self.build("pagination")
         self.assertEqual(process.returncode, 0, report)
         self.assertEqual(report["checks"]["page_count"]["details"]["actual"], 4)
+        self.assertEqual(report["checks"]["blank_pages"]["status"], "pass")
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["pages"], [])
         text = subprocess.check_output(
             ["pdftotext", "-layout", str(output / "book.pdf"), "-"],
             text=True,
