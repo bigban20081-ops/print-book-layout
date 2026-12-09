@@ -4,6 +4,9 @@
   const maxLeafWidth = parseFloat(getComputedStyle(frame).maxInlineSize);
   const picker = document.querySelector("#book-theme");
   const view = document.querySelector("#book-view");
+  const details = new Map(Array.from(document.querySelectorAll("[data-layout]"),
+    item => [item.dataset.layout, item]));
+  const decimal = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
   const source = Array.from(book.childNodes).flatMap(node => {
     if (node.nodeType !== Node.ELEMENT_NODE || !node.matches("main")) return [node];
     if (node.id && !book.id) book.id = node.id;
@@ -191,6 +194,38 @@
     frame.style.setProperty("--spread-height", `${book.getBoundingClientRect().height}px`);
   }
 
+  function updateDetails() {
+    const leaf = book.querySelector(".book-page:not([data-overflow])") ?? book.querySelector(".book-page");
+    const chapter = book.querySelector(".chapter-page .book-page-content") ??
+      Array.from(book.querySelectorAll(".book-page-content")).find(area => area.querySelector("p:not(figure p)"));
+    const paragraph = chapter?.querySelector("p:not(figure p)");
+    const regular = getComputedStyle(paragraph ?? leaf);
+    const followup = chapter?.querySelector("p + p:not(figure p)");
+    const spacing = getComputedStyle(followup ?? paragraph ?? leaf);
+    const heading = chapter?.querySelector(":scope > :is(h1, h2, h3, h4, h5, h6)");
+    const paper = getComputedStyle(leaf);
+    const scale = document.documentElement.dataset.bookView === "spread"
+      ? Number(book.style.getPropertyValue("--spread-scale")) : 1;
+    const px = value => `${decimal.format(parseFloat(value))} px`;
+    const fontSize = value => `${px(value)} / ${decimal.format(parseFloat(value) * 0.75)} пт`;
+    const leading = parseFloat(regular.lineHeight);
+    const values = {
+      font: regular.fontFamily,
+      size: fontSize(regular.fontSize),
+      leading: Number.isFinite(leading)
+        ? `${px(regular.lineHeight)} (×${decimal.format(leading / parseFloat(regular.fontSize))})`
+        : "Автоматический",
+      heading: heading ? fontSize(getComputedStyle(heading).fontSize) : "—",
+      paragraph: `${px(spacing.textIndent)} / ${px(spacing.marginBlockEnd)}`,
+      margins: `сверху ${px(paper.paddingTop)} · справа ${px(paper.paddingRight)} · снизу ${px(paper.paddingBottom)} · слева ${px(paper.paddingLeft)}`,
+      leaf: `${decimal.format(parseFloat(paper.width))} × ${px(paper.height)}`,
+      measure: px(getComputedStyle(chapter ?? leaf.firstElementChild).width),
+      count: decimal.format(book.childElementCount),
+      scale: `${decimal.format(scale * 100)} %`,
+    };
+    for (const [key, element] of details) element.textContent = values[key];
+  }
+
   function paginate() {
     const firstVisible = Array.from(book.querySelectorAll("[data-book-block]"))
       .find(node => node.getBoundingClientRect().bottom > 40);
@@ -273,6 +308,7 @@
       }
     }
     fitSpread();
+    updateDetails();
     if (firstVisible) {
       const replacement = book.querySelector(`[data-book-block="${firstVisible.dataset.bookBlock}"]`);
       if (replacement && window.scrollY > 50) replacement.scrollIntoView();
@@ -290,6 +326,7 @@
     const top = sheet?.getBoundingClientRect().top;
     document.documentElement.dataset.bookView = target.value;
     fitSpread();
+    updateDetails();
     if (sheet && window.scrollY > 50) window.scrollBy(0, sheet.getBoundingClientRect().top - top);
   });
   paginate();
@@ -299,6 +336,7 @@
     if (frame.clientWidth !== frameWidth) {
       frameWidth = frame.clientWidth;
       fitSpread();
+      updateDetails();
     }
     if (book.firstElementChild.clientWidth !== leafWidth) {
       leafWidth = book.firstElementChild.clientWidth;

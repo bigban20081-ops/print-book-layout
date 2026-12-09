@@ -1,0 +1,57 @@
+.layout-details {
+  min-inline-size: 0;
+  color: #23332c;
+  font: 500 0.875rem/1.45 system-ui, sans-serif;
+}
+
+.theme-bar > .layout-details {
+  grid-column: 1 / -1;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--reader-border);
+}
+
+.print-header > .layout-details {
+  margin-block-start: 0.85rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #cbd4ce;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.layout-details > summary {
+  color: #264638;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.layout-details > summary:focus-visible {
+  outline: 2px solid #37775e;
+  outline-offset: 3px;
+}
+
+.layout-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.65rem 1rem;
+  margin-block: 0.8rem 0.2rem;
+}
+
+.layout-details dl > div {
+  min-inline-size: 0;
+}
+
+.layout-details dt {
+  color: #495c51;
+  font-size: 0.77rem;
+}
+
+.layout-details dd {
+  margin: 0.18rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .layout-details {
+    display: none;
+  }
+}

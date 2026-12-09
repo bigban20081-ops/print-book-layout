@@ -16,13 +16,27 @@ if __name__ == "__main__" and sys.version_info < (3, 10):
     raise SystemExit("Для HTML-просмотра нужен Python 3.10 или новее.")
 
 from book_manifest import ManifestError, load_manifest, verify_dependencies, verify_files
-from pdf_render import CheckError, pdf_page_count, render_page_images, run, sha256
+from pdf_preview_info import pdf_preview_rows
+from pdf_render import CheckError, RENDER_DPI, pdf_page_count, render_page_images, run, sha256
 
 
 THEMES = {"literary": "Классическая проза", "field-guide": "Практическое руководство",
           "scholarly": "Академическое издание", "children": "Детская книга",
           "illustrated": "Иллюстрированное эссе"}
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "web-preview"
+DETAILS_CSS = ASSETS / "layout-details.css"
+READING_DETAILS = {
+    "font": "Гарнитуры основного текста по порядку",
+    "size": "Кегль основного текста",
+    "leading": "Межстрочный интервал",
+    "heading": "Заголовок главы",
+    "paragraph": "Абзацный отступ и интервал после",
+    "margins": "Поля листа",
+    "leaf": "Обычный лист в браузере",
+    "measure": "Ширина текстовой колонки",
+    "count": "Листов в HTML",
+    "scale": "Масштаб просмотра",
+}
 
 
 class PreviewError(ValueError):
@@ -71,6 +85,15 @@ def add_title(body, metadata):
     return masthead + body
 
 
+def details_panel(rows, *, live=False):
+    items = []
+    for label, value in rows:
+        detail = f'<dd data-layout="{escape(value)}">—</dd>' if live else f'<dd>{escape(value)}</dd>'
+        items.append(f"<div><dt>{escape(label)}</dt>{detail}</div>")
+    return ('<details class="layout-details"><summary>Параметры макета</summary><dl>'
+            + "".join(items) + '</dl></details>')
+
+
 def style_preview(rendered, theme, binding):
     head, end_head, rest = rendered.partition("</head>")
     body_start = re.search(r"<body\b[^>]*>", rest, flags=re.IGNORECASE)
@@ -97,10 +120,12 @@ def style_preview(rendered, theme, binding):
         '<legend>Вид</legend><div class="book-view-options">'
         '<label><input type="radio" name="book-view" value="single" checked><span>Страница</span></label>'
         '<label><input type="radio" name="book-view" value="spread"><span>Разворот</span></label>'
-        '</div></fieldset></aside>'
+        '</div></fieldset>'
+        + details_panel(((label, key) for key, label in READING_DETAILS.items()), live=True)
+        + '</aside>'
     )
     pagination = (ASSETS / "paginate.js").read_text(encoding="utf-8")
-    css = (ASSETS / "themes.css").read_text(encoding="utf-8")
+    css = (ASSETS / "themes.css").read_text(encoding="utf-8") + DETAILS_CSS.read_text(encoding="utf-8")
     license_text = (ASSETS / "LICENSE.frontend-textbooks").read_text(encoding="utf-8")
     attribution = f'/* Earlier theme work used Frontend Textbooks.\n{license_text.rstrip()}\n*/\n'
     wrapper = "div" if metadata.has_main else "main"
@@ -168,7 +193,13 @@ def export_print_preview(pdf, output):
 
         title_match = re.search(r"^Title:[ \t]*(.+)$", info, re.MULTILINE)
         title = escape(title_match[1].strip() if title_match else "Печатный макет")
-        css = (ASSETS / "pages.css").read_text(encoding="utf-8")
+        css = (ASSETS / "pages.css").read_text(encoding="utf-8") + DETAILS_CSS.read_text(encoding="utf-8")
+        parameters = details_panel([
+            ("Физических страниц", str(count)),
+            *pdf_preview_rows(snapshot, info, count),
+            ("Растровый просмотр", f"{RENDER_DPI} DPI"),
+            ("SHA-256 файла", digest),
+        ])
         pages = []
         widest = max(width for _, _, (width, _) in images)
         for number, image, (width, height) in images:
@@ -187,7 +218,7 @@ def export_print_preview(pdf, output):
             f'<meta name="pdf-sha256" content="{digest}">',
             f'<title>{title} — печатные страницы</title><style>{css}</style></head>',
             f'<body><header class="print-header"><h1>{title}</h1>',
-            f'<p>Печатные страницы · {count} · <a href="book.pdf">Открыть PDF</a></p></header>',
+            '<p><a href="book.pdf">Открыть PDF</a></p>', parameters, '</header>',
             f'<main class="print-pages" style="max-width: {widest}px" aria-label="Страницы печатного макета">',
             *pages,
             '</main></body></html>', '',
