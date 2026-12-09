@@ -155,6 +155,7 @@ class ManifestBuildTests(unittest.TestCase):
 
         review = self.project / "review.md"
         review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.pop("chapter_text", None)
         self.manifest.update(
             entry=entry.name,
             chapters=[],
@@ -197,6 +198,7 @@ class ManifestBuildTests(unittest.TestCase):
 
         review = self.project / "review.md"
         review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.pop("chapter_text", None)
         self.manifest.update(
             entry=entry.name,
             chapters=[],
@@ -266,6 +268,7 @@ class ManifestBuildTests(unittest.TestCase):
 
         review = self.project / "review.md"
         review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.pop("chapter_text", None)
         self.manifest.update(
             entry=entry.name,
             chapters=[],
@@ -313,6 +316,7 @@ class ManifestBuildTests(unittest.TestCase):
 
         review = self.project / "review.md"
         review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.pop("chapter_text", None)
         self.manifest.update(
             entry=entry.name,
             chapters=[],
@@ -415,12 +419,165 @@ class ManifestBuildTests(unittest.TestCase):
                 self.assertEqual(report["checks"]["manifest"]["status"], "fail")
                 self.assertFalse((output / "book.pdf").exists())
 
+    def test_chapter_text_rejects_a_hidden_repeated_paragraph_with_matching_hash(self):
+        chapters = self.manifest["chapters"]
+        first, second = chapters
+        repeated = "По воде разошлись круги."
+        first_title = "Письмо с пристани"
+        second_title = "Запись в блокноте"
+        first_path = self.project / first
+        second_path = self.project / second
+        first_path.write_text(
+            f'#metadata("{first}") <book-chapter>\n'
+            f"= {first_title}\n\n"
+            "Медный колокол подал знак,#linebreak()и на ступеньках блеснула вода.\n\n"
+            "Междуна-#pagebreak()родный сигнал слышали с берега.\n\n"
+            f"{repeated}\n\n"
+            f"#strong[{repeated}]\n\n"
+            "Записку оставили под фонарём.\n",
+            encoding="utf-8",
+        )
+        second_path.write_text(
+            f'#metadata("{second}") <book-chapter>\n'
+            f"= {second_title}\n\n"
+            "Маршрут записали в синий блокнот.\n",
+            encoding="utf-8",
+        )
+        references = self.project / "review"
+        references.mkdir()
+        first_ref = references / "pier.txt"
+        second_ref = references / "notebook.txt"
+        first_ref.write_text(
+            f"{first_title}\n\n"
+            "Медный колокол подал знак, и на ступеньках блеснула вода.\n\n"
+            "Международный сигнал слышали с берега.\n\n"
+            f"{repeated}\n\n"
+            f"{repeated}\n\n"
+            "Записку оставили под фонарём.\n",
+            encoding="utf-8",
+        )
+        second_ref.write_text(
+            f"{second_title}\n\nМаршрут записали в синий блокнот.\n",
+            encoding="utf-8",
+        )
+
+        entry = self.project / "chapter-text.typ"
+        preamble = (
+            "#set document(date: none)\n"
+            "#set page(width: 145mm, height: 210mm)\n"
+            '#set text(lang: "ru")\n'
+        )
+        includes = f'#include "{first}"\n#pagebreak()\n#include "{second}"\n'
+        entry.write_text(preamble + includes, encoding="utf-8")
+        self.manifest.update(
+            entry=entry.name,
+            files=[],
+            expected_pages=3,
+            chapter_text={
+                chapter: reference.relative_to(self.project).as_posix()
+                for chapter, reference in zip(chapters, (first_ref, second_ref))
+            },
+        )
+        for path in (entry, first_path, second_path, first_ref, second_ref):
+            self.pin(path)
+
+        process, output, report = self.build("complete-chapters")
+        self.assertEqual(process.returncode, 0, report)
+        chapter_check = report["checks"]["chapter_text"]
+        self.assertEqual(chapter_check["status"], "pass")
+        self.assertEqual(chapter_check["details"]["checked_blocks"], 8)
+        self.assertEqual(chapter_check["details"]["missing_count"], 0)
+        visible = subprocess.check_output(
+            ["pdftotext", "-layout", str(output / "book.pdf"), "-"], encoding="utf-8", timeout=30,
+        )
+        self.assertEqual(visible.count(repeated), 2)
+        self.assertIn("знак,\nи на ступеньках", visible)
+        first_page, second_page, *_ = visible.split("\f")
+        self.assertTrue(first_page.rstrip().endswith("Междуна-"), visible)
+        self.assertTrue(second_page.lstrip().startswith("родный"), visible)
+
+        entry.write_text(preamble + "#show strong: none\n" + includes, encoding="utf-8")
+        self.pin(entry)
+        process, output, report = self.build("hidden-paragraph-proof", source=entry)
+        self.assertEqual(process.returncode, 0, report)
+        pdf = output / "book.pdf"
+        digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+        visible = subprocess.check_output(
+            ["pdftotext", "-layout", str(pdf), "-"], encoding="utf-8", timeout=30,
+        )
+        self.assertEqual(visible.count(repeated), 1)
+        self.assertIn("Записку оставили под фонарём.", visible)
+        self.assertIn(second_title, visible)
+
+        review = references / "pdf.md"
+        review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest["reviews"] = [{
+            "name": "Визуальная приёмка",
+            "scope": "pdf",
+            "status": "pass",
+            "path": review.relative_to(self.project).as_posix(),
+        }]
+        self.write_manifest()
+
+        process, output, report = self.build("hidden-paragraph-approval")
+        self.assertEqual(process.returncode, 1, report)
+        for check in ("dependencies", "chapter_order", "page_count", "blank_pages"):
+            self.assertEqual(report["checks"][check]["status"], "pass", report)
+        failures = {name for name, check in report["checks"].items() if check["status"] == "fail"}
+        self.assertEqual(failures, {"chapter_text", "pdf_acceptance"}, report)
+        details = report["checks"]["chapter_text"]["details"]
+        self.assertEqual(details["checked_blocks"], 8)
+        self.assertEqual(details["missing_count"], 1)
+        first_report, second_report = details["chapters"]
+        self.assertEqual((first_report["chapter"], first_report["first_page"]), (first, 1))
+        self.assertEqual(first_report["reference"], "review/pier.txt")
+        self.assertEqual(first_report["missing_blocks"], [{"block": 5, "preview": repeated}])
+        self.assertEqual((second_report["chapter"], second_report["first_page"]), (second, 3))
+        self.assertEqual(second_report["missing_blocks"], [])
+        self.assertEqual(report["reviews"][0]["declared_status"], "pass")
+        self.assertEqual(report["reviews"][0]["status"], "fail")
+        self.assertEqual(report["reviews"][0]["expected_sha256"], digest)
+        self.assertEqual(report["reviews"][0]["actual_sha256"], digest)
+        self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
+
+        first_ref.write_text("Изменённый эталон.\n", encoding="utf-8")
+        self.assert_rejected("files_before")
+
+    def test_chapter_text_requires_a_pinned_reference_for_each_chapter(self):
+        first, second = self.manifest["chapters"]
+        first_ref = self.project / "pier.txt"
+        second_ref = self.project / "notebook.txt"
+        first_ref.write_text("Первый эталон.\n", encoding="utf-8")
+        second_ref.write_text("Второй эталон.\n", encoding="utf-8")
+        self.pin(first_ref)
+        cases = {
+            "missing-chapter-reference": {first: first_ref.name},
+            "unpinned-chapter-reference": {first: first_ref.name, second: second_ref.name},
+        }
+        for name, mapping in cases.items():
+            with self.subTest(case=name):
+                self.manifest["chapter_text"] = mapping
+                self.write_manifest()
+                process, output, report = self.build(name)
+                self.assertEqual(process.returncode, 1, report)
+                self.assertEqual(report["checks"]["manifest"]["status"], "fail", report)
+                self.assertFalse((output / "book.pdf").exists())
+
+    def test_legacy_manifest_can_build_without_chapter_text(self):
+        references = self.manifest.pop("chapter_text", {}).values()
+        self.manifest["files"] = [row for row in self.manifest["files"] if row["path"] not in references]
+        self.write_manifest()
+        process, _, report = self.build("legacy")
+        self.assertEqual(process.returncode, 0, report)
+        self.assertEqual(report["checks"]["chapter_text"]["status"], "skipped")
+
     def test_starter_has_no_blank_pages_between_chapters(self):
         process, output, report = self.build("pagination")
         self.assertEqual(process.returncode, 0, report)
         self.assertEqual(report["checks"]["page_count"]["details"]["actual"], 4)
         self.assertEqual(report["checks"]["blank_pages"]["status"], "pass")
         self.assertEqual(report["checks"]["blank_pages"]["details"]["pages"], [])
+        self.assertEqual(report["checks"]["chapter_text"]["status"], "pass")
         text = subprocess.check_output(
             ["pdftotext", "-layout", str(output / "book.pdf"), "-"],
             text=True,

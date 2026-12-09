@@ -27,11 +27,13 @@ from book_manifest import (
     verify_dependencies,
     verify_files,
 )
+from chapter_text import ChapterTextError, compare_chapter_text
 from print_geometry import PrintGeometryError, print_geometry_check, read_page_boxes, trim_check
 
 
 PDF_LAYOUT_CHECKS = {
     "blank_pages": "проверкой пустых страниц",
+    "chapter_text": "сверкой текста глав",
     "trim": "проверкой обрезного формата",
     "print_geometry": "проверкой геометрии по ТЗ типографии",
 }
@@ -287,7 +289,7 @@ def check_blank_pages(pdf, page_count):
 def record(checks, key, inspect, *arguments):
     try:
         checks[key] = inspect(*arguments)
-    except (BlankPageCheckError, CheckError, ManifestError, PrintGeometryError, OSError) as error:
+    except (BlankPageCheckError, ChapterTextError, CheckError, ManifestError, PrintGeometryError, OSError) as error:
         checks[key] = Check("fail", str(error))
     return checks[key]
 
@@ -314,18 +316,40 @@ def check_approved_files(manifest):
 
 def check_actual_dependencies(manifest, dependencies):
     details = verify_dependencies(manifest, dependencies, manifest.root)
-    return Check("pass", "Фактические входы Typst точно совпадают со списком манифеста.", details)
+    return Check("pass", "Фактические входы Typst совпали с перечнем файлов для компиляции.", details)
 
 
 def check_chapter_order(manifest):
+    query = "query(<book-chapter>).map(item => item.value)"
+    if manifest.chapter_text:
+        query = "query(<book-chapter>).map(item => (chapter: item.value, page: item.location().page()))"
     result = run("typst", "eval", "--root", str(manifest.root), "--in", str(manifest.entry),
-                 "query(<book-chapter>).map(item => item.value)", cwd=manifest.root)
+                 query, cwd=manifest.root)
     try:
         observed = json.loads(result.stdout)
     except json.JSONDecodeError:
         raise CheckError("Typst не вернул читаемый список меток <book-chapter>.") from None
-    details = verify_chapters(manifest, observed)
+    if manifest.chapter_text:
+        if not isinstance(observed, list) or any(
+            not isinstance(item, dict) or set(item) != {"chapter", "page"} for item in observed
+        ):
+            raise CheckError("Typst не вернул пути и физические страницы меток <book-chapter>.")
+        details = verify_chapters(manifest, [item["chapter"] for item in observed])
+        starts = [item["page"] for item in observed]
+        if any(type(page) is not int or page < 1 for page in starts):
+            raise CheckError("Typst вернул неверные физические страницы меток <book-chapter>.")
+        details["starts"] = starts
+    else:
+        details = verify_chapters(manifest, observed)
     return Check("pass", f"Подтверждён порядок глав по меткам Typst. Глав: {len(manifest.chapters)}.", details)
+
+
+def check_chapter_text(pdf, manifest, starts, page_count):
+    def extract_text(mode):
+        modes = {"default": (), "layout": ("-layout",), "raw": ("-raw",)}
+        return run("pdftotext", "-enc", "UTF-8", *modes[mode], str(pdf), "-").stdout
+
+    return Check(*compare_chapter_text(manifest, starts, page_count, extract_text))
 
 
 def check_unchanged_inputs(manifest, identity):
@@ -401,9 +425,17 @@ def inspect_with_manifest(checks, path, pdf):
     checks["manifest"] = Check("pass", "Манифест прочитан. Параметры проверки зафиксированы.", identity)
     if manifest.print_spec is None:
         checks["print_geometry"] = Check("skipped", "ТЗ типографии для проверки геометрии не задано.")
+    if not manifest.chapters:
+        checks["chapter_text"] = Check("skipped", "В манифесте нет глав для сверки с PDF.")
+    elif not manifest.chapter_text:
+        checks["chapter_text"] = Check("skipped", "В манифесте не заданы утверждённые тексты глав.")
     if compile_approved_book(checks, manifest, identity, pdf):
         inspect_pdf(checks, pdf, manifest.trim_mm, manifest.expected_pages, manifest.font_prefixes,
                     manifest.min_ppi, manifest.print_spec)
+        if manifest.chapter_text and checks["pdf"].status == "pass":
+            starts = checks["chapter_order"].details["starts"]
+            page_count = checks["pdf"].details["pages"]
+            record(checks, "chapter_text", check_chapter_text, pdf, manifest, starts, page_count)
     reviews = []
     actual_sha256 = checks["pdf"].details.get("sha256")
     layout_diagnostic = "\n".join(
@@ -433,6 +465,7 @@ def inspect_with_manifest(checks, path, pdf):
 
 def inspect_draft(checks, args, pdf):
     checks["print_geometry"] = Check("skipped", "Для проверки геометрии по ТЗ укажи манифест.")
+    checks["chapter_text"] = Check("skipped", "Для сверки текста глав с PDF укажи манифест с утверждёнными текстами.")
     source = args.source.absolute()
     try:
         source = source.resolve()
@@ -478,6 +511,7 @@ def write_reports(output, report, labels):
         review_scopes = {"inputs": "Исходники", "pdf": "PDF"}
         lines += ["", "## Ручная приёмка по манифесту", "",
                   "Для приёмки PDF сверяется SHA-256, проверяются пустые страницы и обрезной формат. "
+                  "При наличии утверждённых текстов проверяется также содержание глав в PDF. "
                   "Если в манифесте задано ТЗ, проверяются также размеры MediaBox и вылеты по каждой стороне. "
                   "Допуск в печать согласуется отдельно.",
                   "", "| Этап | Область | Статус | Подтверждение | Примечание |", "| --- | --- | --- | --- | --- |"]
@@ -524,6 +558,7 @@ def main():
         "raster_inventory": "Растры",
         "image_resolution": "Разрешение растров",
         "blank_pages": "Пустые страницы PDF",
+        "chapter_text": "Сверка текста глав с PDF",
         "renders": "Рендеры страниц",
         "visual_review": "Визуальная приёмка",
         "pdf_x": "PDF/X и цветовые параметры",

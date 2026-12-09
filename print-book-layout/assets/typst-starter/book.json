@@ -13,6 +13,10 @@
     "chapters/pier.typ",
     "chapters/notebook.typ"
   ],
+  "chapter_text": {
+    "chapters/pier.typ": "manuscript-text/pier.txt",
+    "chapters/notebook.typ": "manuscript-text/notebook.txt"
+  },
   "files": [
     {
       "path": "book.typ",
@@ -38,6 +42,16 @@
       "path": "chapters/notebook.typ",
       "version": "demo-v1",
       "sha256": "0c1cd31eeb54871942273d9894f68396ffad80ab5ddfbf64e995efc1d42e65d7"
+    },
+    {
+      "path": "manuscript-text/pier.txt",
+      "version": "demo-v1",
+      "sha256": "bd10907e95c00e391f3eabe8a3d7c7d969c72e166aba0677972cfdf68e2c0411"
+    },
+    {
+      "path": "manuscript-text/notebook.txt",
+      "version": "demo-v1",
+      "sha256": "cf7e1e7be6eb493088487e695d3da981e564221b31d125217c58a31c64709a3b"
     }
   ],
   "reviews": [

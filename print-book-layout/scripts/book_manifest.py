@@ -5,7 +5,7 @@ import json
 import math
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 
@@ -46,6 +46,7 @@ class BookManifest:
     files: dict[str, dict[str, str]]
     reviews: tuple[dict[str, str], ...]
     print_spec: PrintSpec | None = None
+    chapter_text: dict[str, str] = field(default_factory=dict)
 
 
 def _unique_json_object(pairs):
@@ -194,6 +195,38 @@ def _parse_files(data):
     return files
 
 
+def _parse_chapter_text(value, chapters, files):
+    if not isinstance(value, dict):
+        raise ManifestError("chapter_text: ожидается объект с путями к главам и текстовым эталонам.")
+    if set(value) != set(chapters):
+        raise ManifestError("chapter_text: укажи ровно один эталон для каждой главы из chapters.")
+
+    references = {}
+    for chapter in chapters:
+        label = f"chapter_text[{chapter}]"
+        path = _relative_path(value[chapter], label)
+        if PurePosixPath(path).suffix.lower() != ".txt":
+            raise ManifestError(f"{label}: нужен текстовый файл .txt в UTF-8.")
+        if path not in files:
+            raise ManifestError(f"{label}: добавь утверждённые версию и SHA-256 для {path} в files.")
+        if path in references.values():
+            raise ManifestError(f"{label}: один и тот же эталон нельзя использовать для нескольких глав: {path}.")
+        references[chapter] = path
+    return references
+
+
+def read_approved_chapter_text(manifest: BookManifest, chapter: str) -> str:
+    """Read and verify the exact bytes that will be used for the PDF comparison."""
+    relative = manifest.chapter_text[chapter]
+    try:
+        data = _project_file(manifest.root, relative).read_bytes()
+        if hashlib.sha256(data).hexdigest() != manifest.files[relative]["sha256"]:
+            raise ManifestError(f"Эталон изменился после проверки SHA-256: {relative}.")
+        return data.decode("utf-8-sig")
+    except (OSError, UnicodeError) as error:
+        raise ManifestError(f"Не удалось прочитать эталон {relative} в UTF-8: {error}") from error
+
+
 def _parse_reviews(data, root):
     reviews = []
     names = set()
@@ -260,7 +293,7 @@ def load_manifest(path: Path) -> BookManifest:
         raise ManifestError(f"Не удалось открыть манифест {path}: {error}") from error
 
     required = {"version", "entry", "trim_mm", "chapters", "files"}
-    optional = {"expected_pages", "font_prefixes", "min_ppi", "reviews", "print_spec"}
+    optional = {"expected_pages", "font_prefixes", "min_ppi", "reviews", "print_spec", "chapter_text"}
     data = _object(_read_json(path), required, optional, "Манифест")
     if type(data["version"]) is not int or data["version"] != 1:
         raise ManifestError("version: поддерживается версия манифеста 1.")
@@ -299,6 +332,7 @@ def load_manifest(path: Path) -> BookManifest:
         files=files,
         reviews=_parse_reviews(data.get("reviews", []), path.parent),
         print_spec=print_spec,
+        chapter_text=_parse_chapter_text(data["chapter_text"], chapters, files) if "chapter_text" in data else {},
     )
 
 
@@ -351,8 +385,9 @@ def verify_dependencies(manifest: BookManifest, deps_path: Path, cwd: Path) -> d
             raise ManifestError(f"Не удалось проверить зависимость Typst {raw!r}: {error}") from error
         actual.add(relative)
 
-    extra = sorted(actual - manifest.files.keys())
-    missing = sorted(manifest.files.keys() - actual)
+    typst_inputs = manifest.files.keys() - manifest.chapter_text.values()
+    extra = sorted(actual - typst_inputs)
+    missing = sorted(typst_inputs - actual)
     if extra or missing:
         lines = []
         if extra:
