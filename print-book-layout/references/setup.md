@@ -53,6 +53,7 @@ pdffonts -v
 pdfimages -v
 pdftotext -v
 pdftoppm -v
+pdftohtml -v
 tesseract --version
 tesseract --list-langs
 typst compile print-book-layout/assets/sample-book.typ demo-book.pdf

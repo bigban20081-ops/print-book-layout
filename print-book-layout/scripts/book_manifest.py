@@ -23,15 +23,40 @@ class PrintSpec:
     tolerance_mm: float
     bleed_mm: dict[str, float]
     binding: str | None
+    safe_mm: dict[str, float] = field(default_factory=dict)
 
-    def physical_bleed_mm(self, page: int) -> dict[str, float]:
-        sides = self.bleed_mm
-        if self.binding is None:
+    def _physical_sides(self, sides: dict[str, float], page: int) -> dict[str, float]:
+        if "left" in sides:
             left, right = sides["left"], sides["right"]
         else:
             inside_left = (self.binding == "left") == (page % 2 == 1)
             left, right = (sides["inside"], sides["outside"]) if inside_left else (sides["outside"], sides["inside"])
         return {"top": sides["top"], "right": right, "bottom": sides["bottom"], "left": left}
+
+    def physical_bleed_mm(self, page: int) -> dict[str, float]:
+        return self._physical_sides(self.bleed_mm, page)
+
+    def physical_safe_mm(self, page: int) -> dict[str, float]:
+        return self._physical_sides(self.safe_mm, page)
+
+
+@dataclass(frozen=True)
+class TocSpec:
+    pages: tuple[int, ...]
+    entries: dict[str, str]
+    links: str
+
+
+@dataclass(frozen=True)
+class CoverSpec:
+    pdf_sha256: str
+    page_count: int
+    paper: str
+    template: str
+    back_mm: float
+    spine_mm: float
+    front_mm: float
+    height_mm: float
 
 
 @dataclass(frozen=True)
@@ -47,6 +72,9 @@ class BookManifest:
     reviews: tuple[dict[str, str], ...]
     print_spec: PrintSpec | None = None
     chapter_text: dict[str, str] = field(default_factory=dict)
+    toc: TocSpec | None = None
+    paper: str | None = None
+    cover_for: CoverSpec | None = None
 
 
 def _unique_json_object(pairs):
@@ -127,18 +155,28 @@ def _dimensions_mm(value, label):
     return _millimeters(width, f"{label}[0]"), _millimeters(height, f"{label}[1]")
 
 
+def _side_dimensions(value, label, binding):
+    logical = isinstance(value, dict) and ("inside" in value or "outside" in value)
+    horizontal = ("inside", "outside") if logical else ("left", "right")
+    sides = _object(value, {"top", "bottom", *horizontal}, set(), label)
+    if logical and binding is None:
+        raise ManifestError(f"{label}: для inside и outside укажи print_spec.binding.")
+    return {key: _millimeters(amount, f"{label}.{key}", allow_zero=True) for key, amount in sides.items()}, horizontal
+
+
 def _parse_print_spec(value, trim_mm):
     label = "print_spec"
-    data = _object(value, {"source", "bleed_mm"}, {"media_mm", "tolerance_mm", "binding"}, label)
+    data = _object(value, {"source", "bleed_mm"}, {"media_mm", "tolerance_mm", "binding", "safe_mm"}, label)
     source = _nonblank(data["source"], f"{label}.source")
-    side_label = f"{label}.bleed_mm"
-    logical = "binding" in data
-    horizontal = ("inside", "outside") if logical else ("left", "right")
-    sides = _object(data["bleed_mm"], {"top", "bottom", *horizontal}, set(), side_label)
-    bleed = {key: _millimeters(amount, f"{side_label}.{key}", allow_zero=True) for key, amount in sides.items()}
     binding = data.get("binding")
-    if logical and binding not in ("left", "right"):
+    if "binding" in data and binding not in ("left", "right"):
         raise ManifestError(f"{label}.binding: укажи left или right для внутреннего края первой физической страницы.")
+    bleed, horizontal = _side_dimensions(data["bleed_mm"], f"{label}.bleed_mm", binding)
+    safe = {}
+    if "safe_mm" in data:
+        safe, across = _side_dimensions(data["safe_mm"], f"{label}.safe_mm", binding)
+        if sum(safe[side] for side in across) >= trim_mm[0] or safe["top"] + safe["bottom"] >= trim_mm[1]:
+            raise ManifestError(f"{label}.safe_mm: поля должны оставлять положительную безопасную зону.")
 
     if "media_mm" in data:
         media = _dimensions_mm(data["media_mm"], f"{label}.media_mm")
@@ -148,7 +186,36 @@ def _parse_print_spec(value, trim_mm):
             trim_mm[1] + bleed["top"] + bleed["bottom"],
         ], f"{label}.media_mm (расчёт)")
     tolerance = _millimeters(data.get("tolerance_mm", DEFAULT_GEOMETRY_TOLERANCE_MM), f"{label}.tolerance_mm")
-    return PrintSpec(source, media, tolerance, bleed, binding)
+    return PrintSpec(source, media, tolerance, bleed, binding, safe)
+
+
+def _parse_toc(value, chapters):
+    data = _object(value, {"pages", "entries"}, {"links"}, "toc")
+    pages = _array(data["pages"], "toc.pages")
+    if not pages or any(type(page) is not int or page < 1 for page in pages) or sorted(set(pages)) != pages:
+        raise ManifestError("toc.pages: укажи физические страницы оглавления по возрастанию без повторов.")
+    entries = _object(data["entries"], set(chapters), set(), "toc.entries")
+    if not chapters:
+        raise ManifestError("toc: в манифесте нет глав для сверки оглавления.")
+    titles = {chapter: _nonblank(entries[chapter], f"toc.entries[{chapter}]") for chapter in chapters}
+    links = data.get("links", "if_present")
+    if links not in ("if_present", "required"):
+        raise ManifestError("toc.links: укажи if_present или required.")
+    return TocSpec(tuple(pages), titles, links)
+
+
+def _parse_cover(value):
+    dimensions = ("back_mm", "spine_mm", "front_mm", "height_mm")
+    data = _object(value, {"pdf_sha256", "page_count", "paper", "template", *dimensions}, set(), "cover_for")
+    digest = _nonblank(data["pdf_sha256"], "cover_for.pdf_sha256")
+    if not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
+        raise ManifestError("cover_for.pdf_sha256: укажи 64 шестнадцатеричных знака SHA-256 блока.")
+    pages = _optional_positive_int(data, "page_count")
+    paper = _nonblank(data["paper"], "cover_for.paper")
+    template = _nonblank(data["template"], "cover_for.template")
+    sizes = {name: _millimeters(data[name], f"cover_for.{name}", allow_zero=name == "spine_mm")
+             for name in dimensions}
+    return CoverSpec(digest.lower(), pages, paper, template, **sizes)
 
 
 def _relative_path(value, label):
@@ -293,7 +360,8 @@ def load_manifest(path: Path) -> BookManifest:
         raise ManifestError(f"Не удалось открыть манифест {path}: {error}") from error
 
     required = {"version", "entry", "trim_mm", "chapters", "files"}
-    optional = {"expected_pages", "font_prefixes", "min_ppi", "reviews", "print_spec", "chapter_text"}
+    optional = {"expected_pages", "font_prefixes", "min_ppi", "reviews", "print_spec", "chapter_text",
+                "toc", "paper", "cover_for"}
     data = _object(_read_json(path), required, optional, "Манифест")
     if type(data["version"]) is not int or data["version"] != 1:
         raise ManifestError("version: поддерживается версия манифеста 1.")
@@ -316,6 +384,9 @@ def load_manifest(path: Path) -> BookManifest:
         raise ManifestError("chapters: повторяющиеся пути к главам.")
     if entry in chapters:
         raise ManifestError("chapters: основной файл entry не может быть главой.")
+    cover_for = _parse_cover(data["cover_for"]) if "cover_for" in data else None
+    if cover_for is not None and (chapters or print_spec is None):
+        raise ManifestError("cover_for: нужен отдельный манифест обложки с print_spec и пустым chapters.")
     files = _parse_files(data["files"])
     undeclared = [source for source in (entry, *chapters) if source not in files]
     if undeclared:
@@ -333,6 +404,9 @@ def load_manifest(path: Path) -> BookManifest:
         reviews=_parse_reviews(data.get("reviews", []), path.parent),
         print_spec=print_spec,
         chapter_text=_parse_chapter_text(data["chapter_text"], chapters, files) if "chapter_text" in data else {},
+        toc=_parse_toc(data["toc"], chapters) if "toc" in data else None,
+        paper=_nonblank(data["paper"], "paper") if "paper" in data else None,
+        cover_for=cover_for,
     )
 
 
