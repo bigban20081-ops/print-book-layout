@@ -10,11 +10,11 @@ import unittest
 
 SKILL = Path(__file__).resolve().parents[1] / "print-book-layout"
 RUNNER = SKILL / "scripts/build-book.py"
-TOOLS = ("typst", "pdfinfo", "pdffonts", "pdfimages", "pdftoppm", "pdftotext")
+TOOLS = ("typst", "pdfinfo", "pdffonts", "pdfimages", "pdftoppm", "pdftotext", "tesseract")
 VECTOR = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="blue"/></svg>'
 
 
-@unittest.skipUnless(all(shutil.which(tool) for tool in TOOLS), "requires Typst 0.15+ and Poppler")
+@unittest.skipUnless(all(shutil.which(tool) for tool in TOOLS), "requires Typst 0.15+, Poppler and Tesseract")
 class ManifestBuildTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -215,6 +215,79 @@ class ManifestBuildTests(unittest.TestCase):
         self.assertEqual(process.returncode, 1, report)
         self.assertEqual(report["status"], "fail")
         self.assertEqual(report["checks"]["blank_pages"]["details"]["pages"], [1, 4])
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["checked_pages"], 4)
+        failures = {name for name, check in report["checks"].items() if check["status"] == "fail"}
+        self.assertEqual(failures, {"blank_pages", "pdf_acceptance"}, report)
+        self.assertEqual(report["reviews"][0]["declared_status"], "pass")
+        self.assertEqual(report["reviews"][0]["status"], "fail")
+        self.assertEqual(report["reviews"][0]["expected_sha256"], digest)
+        self.assertEqual(report["reviews"][0]["actual_sha256"], digest)
+        self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
+
+    def test_graphic_folio_pages_block_pdf_acceptance_with_matching_hash(self):
+        glyphs = self.project / "glyphs.typ"
+        vector = self.project / "folio-path.svg"
+        raster = self.project / "folio-raster.png"
+        for graphic, digits, options in [(vector, "12", []), (raster, "28", ["--ppi", "600"])]:
+            glyphs.write_text(
+                "#set page(width: 14pt, height: 11pt, margin: 0pt, fill: white)\n"
+                "#set text(size: 11pt)\n"
+                f"#align(center + horizon)[{digits}]\n",
+                encoding="utf-8",
+            )
+            subprocess.run(
+                ["typst", "compile", *options, str(glyphs), str(graphic)],
+                check=True,
+                capture_output=True,
+                timeout=30,
+            )
+        self.assertIn("<path", vector.read_text(encoding="utf-8"))
+
+        entry = self.project / "graphic-folios.typ"
+        entry.write_text(
+            "#set document(date: none)\n"
+            "#set page(width: 145mm, height: 210mm, margin: 22mm)\n"
+            '#let vector = image("folio-path.svg", width: 14pt)\n'
+            '#let bitmap = image("folio-raster.png", width: 14pt)\n'
+            "#page(footer: align(center, vector))[]\n"
+            "#page(header: align(center, bitmap))[]\n"
+            "#page()[#circle(radius: 22mm, fill: blue)]\n"
+            "#page(footer: [\n"
+            "  #place(center, dx: 16pt, circle(radius: 3pt, fill: blue))\n"
+            "  #align(center, vector)\n"
+            "])[]\n",
+            encoding="utf-8",
+        )
+        _, output, _ = self.build("graphic-folio-proof", source=entry)
+        pdf = output / "book.pdf"
+        digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+        text = subprocess.check_output(["pdftotext", str(pdf), "-"], timeout=30)
+        self.assertEqual(text.strip(), b"")
+
+        review = self.project / "review.md"
+        review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.update(
+            entry=entry.name,
+            chapters=[],
+            files=[],
+            expected_pages=4,
+            font_prefixes=[],
+            reviews=[{
+                "name": "Визуальная приёмка",
+                "scope": "pdf",
+                "status": "pass",
+                "path": "review.md",
+            }],
+        )
+        for path in (entry, vector, raster):
+            self.pin(path)
+
+        process, output, report = self.build("graphic-folio-approval")
+        self.assertEqual(process.returncode, 1, report)
+        self.assertEqual(report["status"], "fail")
+        images = report["checks"]["raster_inventory"]["details"]["images"]
+        self.assertEqual([image["page"] for image in images], [2])
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["pages"], [1, 2])
         self.assertEqual(report["checks"]["blank_pages"]["details"]["checked_pages"], 4)
         failures = {name for name, check in report["checks"].items() if check["status"] == "fail"}
         self.assertEqual(failures, {"blank_pages", "pdf_acceptance"}, report)
