@@ -26,7 +26,11 @@ https://github.com/bigban20081-ops/print-book-layout/releases/latest
 с манифестом book.json из шаблона и новым выходным каталогом.
 Проверь, что появился book.pdf и статус в report.json равен pass.
 
-Сообщи путь установки, версию Python, результат сборки и пути к PDF и отчёту.
+Затем запусти scripts/build-html.py дважды. Используй --manifest с book.json
+для режима чтения и --pdf с собранным book.pdf для печатного просмотра.
+Для каждого режима укажи новый --output-dir и проверь, что появился index.html.
+
+Сообщи путь установки, версию Python, результат сборки и пути к PDF, отчёту и HTML.
 Если для сборки не хватает зависимости, укажи её и команду из references/setup.md.
 ```
 
@@ -41,8 +45,6 @@ cp -R print-book-layout ~/.agents/skills/
 ```
 
 Для установки в один проект поместите папку `print-book-layout` в его `.agents/skills/`. Для другого агента проверьте, где он ищет скиллы. Если автоматического обнаружения нет, передайте агенту путь к `print-book-layout/SKILL.md` и сохраните всю папку скилла, включая `scripts/`.
-
-Чтобы установить текущую версию с HTML-просмотром, возьмите вложенную папку `print-book-layout` из [ветки `main`](https://github.com/bigban20081-ops/print-book-layout/archive/refs/heads/main.zip).
 
 ## Необходимые программы
 
