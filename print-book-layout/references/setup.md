@@ -51,6 +51,7 @@ python3 --version
 pdfinfo -v
 pdffonts -v
 pdfimages -v
+pdftotext -v
 pdftoppm -v
 typst compile print-book-layout/assets/sample-book.typ demo-book.pdf
 pdfinfo demo-book.pdf

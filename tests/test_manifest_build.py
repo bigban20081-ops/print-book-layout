@@ -10,7 +10,7 @@ import unittest
 
 SKILL = Path(__file__).resolve().parents[1] / "print-book-layout"
 RUNNER = SKILL / "scripts/build-book.py"
-TOOLS = ("typst", "pdfinfo", "pdffonts", "pdfimages", "pdftoppm")
+TOOLS = ("typst", "pdfinfo", "pdffonts", "pdfimages", "pdftoppm", "pdftotext")
 VECTOR = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="blue"/></svg>'
 
 
@@ -178,7 +178,52 @@ class ManifestBuildTests(unittest.TestCase):
         self.assertEqual(report["pdf_sha256"], digest)
         self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
 
-    @unittest.skipUnless(shutil.which("pdftotext"), "requires pdftotext")
+    def test_folio_only_pages_block_pdf_acceptance_with_matching_hash(self):
+        entry = self.project / "folios.typ"
+        entry.write_text(
+            "#set document(date: none)\n"
+            "#set page(width: 145mm, height: 210mm, margin: 22mm)\n"
+            "#page(footer: align(center)[7])[]\n"
+            "#page(footer: [\n"
+            "  #place(left, rect(width: 9mm, height: 4mm, fill: blue))\n"
+            "  #align(center)[7]\n"
+            "])[]\n"
+            "#page()[#v(25mm)\n42]\n"
+            "#page(header: align(center)[iv])[]\n",
+            encoding="utf-8",
+        )
+        _, output, _ = self.build("folio-proof", source=entry)
+        digest = hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest()
+
+        review = self.project / "review.md"
+        review.write_text(f"# Приёмка PDF\n\nPDF-SHA-256 = {digest}\n", encoding="utf-8")
+        self.manifest.update(
+            entry=entry.name,
+            chapters=[],
+            files=[],
+            expected_pages=4,
+            reviews=[{
+                "name": "Визуальная приёмка",
+                "scope": "pdf",
+                "status": "pass",
+                "path": "review.md",
+            }],
+        )
+        self.pin(entry)
+
+        process, output, report = self.build("folio-approval")
+        self.assertEqual(process.returncode, 1, report)
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["pages"], [1, 4])
+        self.assertEqual(report["checks"]["blank_pages"]["details"]["checked_pages"], 4)
+        failures = {name for name, check in report["checks"].items() if check["status"] == "fail"}
+        self.assertEqual(failures, {"blank_pages", "pdf_acceptance"}, report)
+        self.assertEqual(report["reviews"][0]["declared_status"], "pass")
+        self.assertEqual(report["reviews"][0]["status"], "fail")
+        self.assertEqual(report["reviews"][0]["expected_sha256"], digest)
+        self.assertEqual(report["reviews"][0]["actual_sha256"], digest)
+        self.assertEqual(hashlib.sha256((output / "book.pdf").read_bytes()).hexdigest(), digest)
+
     def test_starter_has_no_blank_pages_between_chapters(self):
         process, output, report = self.build("pagination")
         self.assertEqual(process.returncode, 0, report)

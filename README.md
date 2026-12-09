@@ -17,7 +17,7 @@ cp -R print-book-layout ~/.agents/skills/
 ## Необходимые программы
 
 - **Typst CLI 0.15+** для сборки с манифестом и демонстрационного примера.
-- **Poppler** для просмотра параметров и рендера итогового PDF. Пакет должен включать `pdfinfo`, `pdffonts`, `pdfimages` и `pdftoppm`.
+- **Poppler** для проверки параметров, текста и рендера итогового PDF. Пакет должен включать `pdfinfo`, `pdffonts`, `pdfimages`, `pdftotext` и `pdftoppm`.
 - **Python 3.10+** для команды сборки с отчётом.
 - **Pandoc** — по желанию, если нужно преобразовать Markdown в Typst.
 
@@ -32,7 +32,7 @@ python3 print-book-layout/scripts/init-book.py my-book
 python3 print-book-layout/scripts/build-book.py --manifest my-book/book.json --output-dir my-book/build/proof
 ```
 
-На Windows с Python Launcher используйте `py -3` вместо `python3`. В выходной папке появятся `book.pdf`, рендеры страниц, `report.md` и `report.json`. Если сборка находит пустые полосы, она возвращает ошибку, а отчёт указывает их физические номера. Чтобы собрать свой макет, обновите [список входов и настроек](print-book-layout/references/build-manifest.md) после согласования файлов. Для пробы обложки используйте `my-book/cover.json` и отдельный выходной каталог.
+На Windows с Python Launcher используйте `py -3` вместо `python3`. В выходной папке появятся `book.pdf`, рендеры страниц, `report.md` и `report.json`. Полосы без содержимого или с одним номером страницы в колонтитуле блокируют приёмку. Отчёт указывает их физические номера. Чтобы собрать свой макет, обновите [список входов и настроек](print-book-layout/references/build-manifest.md) после согласования файлов. Для пробы обложки используйте `my-book/cover.json` и отдельный выходной каталог.
 
 Для работы с агентом можно использовать такой запрос:
 

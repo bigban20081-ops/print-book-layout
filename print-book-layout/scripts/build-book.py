@@ -296,7 +296,7 @@ def check_blank_pages(pdf, page_count):
     details = {"pages": pages, "checked_pages": page_count}
     if pages:
         numbers = ", ".join(map(str, pages))
-        return Check("fail", f"Пустые страницы PDF по физической нумерации — {numbers}.", details)
+        return Check("fail", f"Пустые полосы или полосы только с фолио. Физические страницы PDF — {numbers}.", details)
     return Check("pass", f"Пустых страниц нет. Проверено {page_count} стр. PDF.", details)
 
 
