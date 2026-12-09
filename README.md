@@ -4,7 +4,7 @@
 
 ## Установка
 
-Скачайте или клонируйте репозиторий. Из его корня скопируйте папку скилла целиком в каталог навыков вашего агента. Для Codex можно установить её только в нужный проект или во все проекты. [Документация Codex](https://learn.chatgpt.com/docs/build-skills) · [Формат Agent Skills](https://agentskills.io/specification)
+Скачайте ZIP со страницы [стабильного релиза](https://github.com/bigban20081-ops/print-book-layout/releases/latest) и распакуйте его. Скопируйте папку `print-book-layout` целиком в каталог навыков агента. Если используете Git, для воспроизводимой установки укажите тег выбранного релиза при клонировании. [Документация Codex](https://learn.chatgpt.com/docs/build-skills) · [Формат Agent Skills](https://agentskills.io/specification)
 
 ```sh
 # Установка для всех проектов Codex
