@@ -1,0 +1,57 @@
+:root {
+  color-scheme: light;
+  background: #e8e5df;
+  color: #20201d;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: clamp(0.65rem, 3vw, 2rem);
+}
+
+.print-header, .print-pages {
+  width: min(100%, 54rem);
+  margin-inline: auto;
+}
+
+.print-header {
+  margin-block-end: 1.5rem;
+}
+
+.print-header h1 {
+  margin: 0 0 0.4rem;
+  font: 650 clamp(1.35rem, 3vw, 2rem)/1.2 system-ui, sans-serif;
+}
+
+.print-header p {
+  margin: 0;
+}
+
+.print-header a {
+  color: #215544;
+}
+
+.print-pages figure {
+  margin: 0 auto clamp(1.35rem, 4vw, 3rem);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.print-pages a, .print-pages img {
+  display: block;
+}
+
+.print-pages img {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 16%);
+}
+
+.print-pages figcaption {
+  margin-top: 0.55rem;
+  color: #514f48;
+  font-size: 0.85rem;
+  text-align: center;
+}

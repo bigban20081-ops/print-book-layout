@@ -42,6 +42,8 @@ cp -R print-book-layout ~/.agents/skills/
 
 Для установки в один проект поместите папку `print-book-layout` в его `.agents/skills/`. Для другого агента проверьте, где он ищет скиллы. Если автоматического обнаружения нет, передайте агенту путь к `print-book-layout/SKILL.md` и сохраните всю папку скилла, включая `scripts/`.
 
+Чтобы установить текущую версию с HTML-просмотром, возьмите вложенную папку `print-book-layout` из [ветки `main`](https://github.com/bigban20081-ops/print-book-layout/archive/refs/heads/main.zip).
+
 ## Необходимые программы
 
 - **Typst CLI 0.15+** для сборки с манифестом и демонстрационного примера.
@@ -84,6 +86,17 @@ python3 print-book-layout/scripts/build-book.py --manifest my-book/book.json --o
 - [Лист приёмки печатного макета](print-book-layout/assets/review-sheet.md)
 - [Лист визуальной приёмки конкретного PDF](print-book-layout/assets/pdf-acceptance.md)
 - [Многоглавый шаблон Typst](print-book-layout/assets/typst-starter/book.typ)
+
+## HTML-просмотр
+
+После пробной сборки можно открыть обычный HTML для чтения или постраничный просмотр готового PDF:
+
+```sh
+python3 print-book-layout/scripts/build-html.py --manifest my-book/book.json --output-dir my-book/build/reading
+python3 print-book-layout/scripts/build-html.py --pdf my-book/build/proof/book.pdf --output-dir my-book/build/preview
+```
+
+Откройте `index.html` из нужного каталога. В режиме чтения доступны пять книжных оформлений, кликабельное оглавление и переключатель «Страница / Разворот». На узком экране обе страницы разворота уменьшаются вместе. Рисунок с подписью переносится вместе с соседним текстом. [Инструкция по HTML-просмотру](print-book-layout/references/html-preview.md)
 
 ## Визуальная концепция и иллюстрации
 

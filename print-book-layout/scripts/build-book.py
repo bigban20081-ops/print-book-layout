@@ -3,13 +3,11 @@
 
 import argparse
 from dataclasses import asdict, dataclass, field
-import hashlib
 import json
 import math
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 import tempfile
 from urllib.parse import quote
@@ -29,6 +27,7 @@ from book_manifest import (
 )
 from chapter_text import ChapterTextError, compare_chapter_text
 from cover_link import CoverLinkError, check_cover_link
+from pdf_render import CheckError, RENDER_DPI, pdf_page_count, render_page_images, run, sha256
 from print_geometry import PrintGeometryError, print_geometry_check, read_page_boxes, trim_check
 from safe_margins import SafeMarginsError, check_safe_margins
 from spread_review import SpreadReviewError, write_spread_review
@@ -44,15 +43,6 @@ PDF_LAYOUT_CHECKS = {
     "toc": "сверкой оглавления",
     "cover_link": "сверкой обложки с блоком",
 }
-RENDER_DPI = 120
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-PNG_END = b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
-
-
-class CheckError(Exception):
-    """A tool failed or its output could not be verified."""
-
-
 @dataclass
 class Check:
     status: str
@@ -114,21 +104,6 @@ def parse_arguments():
     return args
 
 
-def run(*arguments, cwd=None):
-    tool = arguments[0]
-    try:
-        result = subprocess.run(
-            arguments, cwd=cwd, env={**os.environ, "LC_ALL": "C"},
-            capture_output=True, encoding="utf-8", errors="replace", check=False,
-        )
-    except FileNotFoundError:
-        raise CheckError(f"Команда {tool} не найдена в PATH. Проверь установку программ.") from None
-    if result.returncode:
-        error = "\n".join(output.strip() for output in (result.stderr, result.stdout) if output.strip())
-        raise CheckError(f"{tool} завершился с кодом {result.returncode}.\n{error}".strip())
-    return result
-
-
 def compile_book(source, pdf, root=None, deps_path=None):
     if not source.is_file() or source.suffix.lower() != ".typ":
         raise CheckError(f"Входной файл .typ не найден: {source}")
@@ -143,20 +118,10 @@ def compile_book(source, pdf, root=None, deps_path=None):
     return Check("pass", f"{version} собрал book.pdf.", {"version": version, "diagnostics": diagnostics})
 
 
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for data in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(data)
-    return digest.hexdigest()
-
-
 def read_pdf(pdf):
     info = run("pdfinfo", str(pdf)).stdout
-    pages = re.search(r"^Pages:\s*(\d+)\s*$", info, re.MULTILINE)
+    pages = pdf_page_count(info)
     version = re.search(r"^PDF version:\s*(\S+)", info, re.MULTILINE)
-    if not pages or int(pages[1]) < 1:
-        raise CheckError("pdfinfo не подтвердил наличие страниц в book.pdf.")
     poppler_version = None
     try:
         version_output = run("pdfinfo", "-v")
@@ -167,8 +132,8 @@ def read_pdf(pdf):
         if version_lines:
             poppler_version = version_lines[0]
     return Check(
-        "pass", f"PDF читается, страниц: {pages[1]}.",
-        {"pages": int(pages[1]), "pdf_version": version[1] if version else None,
+        "pass", f"PDF читается, страниц: {pages}.",
+        {"pages": pages, "pdf_version": version[1] if version else None,
          "sha256": sha256(pdf), "poppler_version": poppler_version},
     )
 
@@ -270,29 +235,11 @@ def check_resolution(images, minimum):
     return Check("fail" if below_minimum else "pass", summary, {**details, "below_minimum": below_minimum})
 
 
-def is_png(path):
-    if path.stat().st_size < 45:
-        return False
-    with path.open("rb") as stream:
-        header = stream.read(16)
-        stream.seek(-12, os.SEEK_END)
-        return header == PNG_SIGNATURE + b"\x00\x00\x00\x0dIHDR" and stream.read(12) == PNG_END
-
-
 def render_pages(pdf, output, page_count):
     directory = output / "pages"
-    directory.mkdir()
-    run("pdftoppm", "-r", str(RENDER_DPI), "-png", "-forcenum", str(pdf), str(directory / "page"))
-    renders = sorted(directory.glob("page-*.png"))
-    numbers = []
-    invalid = []
-    for path in renders:
-        match = re.fullmatch(r"page-(\d+)\.png", path.name)
-        if not match or not is_png(path):
-            invalid.append(path.name)
-        else:
-            numbers.append(int(match[1]))
-    if invalid or sorted(numbers) != list(range(1, page_count + 1)):
+    renders, invalid = render_page_images(pdf, directory)
+    numbers = [number for number, _, _ in renders]
+    if invalid or numbers != list(range(1, page_count + 1)):
         return Check("fail", f"Набор рендеров неполный или повреждён. Получено {len(numbers)} из {page_count}.",
                      {"valid_pages": numbers, "invalid_files": invalid})
     return Check("pass", f"Получено {len(renders)} PNG из итогового PDF, {RENDER_DPI} DPI.",
