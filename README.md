@@ -61,6 +61,6 @@ python3 print-book-layout/scripts/build-book.py --manifest my-book/book.json --o
 - [Карточка эталона персонажа](print-book-layout/assets/character-reference.md)
 - [Реестр иллюстраций и версий](print-book-layout/assets/illustration-register.md)
 
-## Размещение на GitHub
+## Лицензия
 
-Используйте содержимое этой папки как корень отдельного репозитория. Достаточно опубликовать этот README и каталог `print-book-layout/`. Для открытой публикации укажите условия использования, выбранные владельцем материалов.
+Скилл распространяется по [лицензии MIT](LICENSE). Копия лицензии входит в каталог `print-book-layout/`, чтобы её можно было сохранить при установке скилла отдельно от репозитория.
