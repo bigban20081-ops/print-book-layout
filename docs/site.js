@@ -21,15 +21,34 @@ if (copyButton && copyStatus) {
 }
 
 const viewer = document.querySelector("#style-viewer");
-const samples = [...document.querySelectorAll(".style-sheet")];
+const styles = [...document.querySelectorAll(".style-sheet")];
+const proofs = [...document.querySelectorAll("[data-proof]")];
+const proofLink = document.querySelector(".proof a");
 
-if (viewer && typeof viewer.showModal === "function" && samples.length) {
+function selectProof(button) {
+  const image = proofLink.querySelector("img");
+  proofLink.href = image.src = "assets/proofs/" + button.dataset.proof + ".webp";
+  document.querySelector(".proof-description").textContent = button.textContent + ". " + button.dataset.detail;
+  image.alt = "Пример макета «" + button.textContent + "»";
+  for (const choice of proofs) choice.setAttribute("aria-pressed", String(choice === button));
+}
+
+for (const button of proofs) button.addEventListener("click", () => selectProof(button));
+for (const style of styles) {
+  const zoom = document.createElement("span");
+  zoom.className = "icon icon-zoom";
+  zoom.setAttribute("aria-hidden", "true");
+  style.append(zoom);
+}
+
+if (viewer && typeof viewer.showModal === "function" && styles.length) {
   const title = viewer.querySelector("#viewer-title");
   const count = viewer.querySelector("#viewer-count");
   const image = viewer.querySelector(".viewer-image");
   const viewport = viewer.querySelector(".viewer-scroll");
   const closeButton = viewer.querySelector("[data-viewer-close]");
   const zoomButton = viewer.querySelector("[data-viewer-zoom]");
+  let samples = styles;
   let active = 0;
   let opener;
   let touchStart;
@@ -44,21 +63,24 @@ if (viewer && typeof viewer.showModal === "function" && samples.length) {
   function show(index) {
     active = (index + samples.length) % samples.length;
     const link = samples[active];
-    const label = link.closest(".style-sample").querySelector("figcaption strong").textContent;
+    const printing = samples === proofs;
+    if (printing) selectProof(link);
+    const label = printing ? link.textContent : link.closest(".style-sample").querySelector("figcaption strong").textContent;
     title.textContent = label;
     count.textContent = `${active + 1} из ${samples.length}`;
-    image.src = link.href;
-    image.alt = `Страница главы «Пустой причал» с иллюстрацией. Оформление «${label}».`;
+    image.src = printing ? proofLink.href : link.href;
+    image.alt = printing ? proofLink.querySelector("img").alt : `Страница главы «Пустой причал» с иллюстрацией. Оформление «${label}».`;
     viewport.scrollTo(0, 0);
   }
 
-  for (const [index, link] of samples.entries()) {
+  for (const link of [...styles, proofLink]) {
     link.addEventListener("click", event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
       opener = link;
       setZoom(false);
-      show(index);
+      samples = link === proofLink ? proofs : styles;
+      show(link === proofLink ? proofs.findIndex(item => item.getAttribute("aria-pressed") === "true") : styles.indexOf(link));
       viewer.showModal();
       closeButton.focus();
     });
@@ -125,9 +147,9 @@ if (demo) {
       height: 993,
       alt: "Третья страница печатного PDF с иллюстрацией причала после отлива",
       href: "demo/print/index.html#page-3",
-      title: "Физическая страница 3 из 4",
-      description: "Иллюстрированная полоса из готового PDF. В полном просмотре доступны формат, встроенные шрифты и SHA-256.",
-      label: "Открыть печатный просмотр",
+      title: "Страница 3 из 4",
+      description: "Сверьте размер страницы и посмотрите, какие шрифты встроены в PDF.",
+      label: "Открыть макет",
       glyph: "print",
     },
   };
@@ -149,4 +171,37 @@ if (demo) {
   }
 
   for (const tab of tabs) tab.addEventListener("click", () => showDemo(tab.dataset.demo));
+}
+
+const menu = document.querySelector(".menu-toggle");
+const masthead = document.querySelector(".masthead");
+menu.hidden = false;
+
+function closeMenu() {
+  menu.setAttribute("aria-expanded", "false");
+}
+menu.addEventListener("click", () => {
+  menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
+});
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target)) closeMenu();
+});
+masthead.addEventListener("focusout", event => {
+  if (!masthead.contains(event.relatedTarget)) closeMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    closeMenu();
+    menu.focus();
+  }
+});
+
+// Set data-store only to the published product page. All payment and delivery stay off-site.
+const store = document.querySelector("[data-store]");
+if (store?.dataset.store?.startsWith("https://")) {
+  const product = document.createElement("a");
+  product.href = store.dataset.store;
+  product.className = "button dark";
+  product.textContent = "Открыть страницу покупки";
+  store.replaceWith(product);
 }
