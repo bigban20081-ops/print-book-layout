@@ -1,25 +1,3 @@
-const copyButton = document.querySelector("[data-copy]");
-const copyStatus = document.querySelector("#copy-status");
-
-if (copyButton && copyStatus) {
-  const prompt = document.getElementById(copyButton.dataset.copy);
-  if (prompt) {
-    copyButton.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(prompt.textContent.trim());
-        copyStatus.textContent = "Запрос скопирован.";
-      } catch {
-        const selection = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(prompt);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        copyStatus.textContent = "Запрос выделен. Скопируйте его с клавиатуры.";
-      }
-    });
-  }
-}
-
 const viewer = document.querySelector("#style-viewer");
 const styles = [...document.querySelectorAll(".style-sheet")];
 const proofs = [...document.querySelectorAll("[data-proof]")];
@@ -118,61 +96,6 @@ if (viewer && typeof viewer.showModal === "function" && styles.length) {
   });
 }
 
-const demo = document.querySelector(".demo-frame");
-
-if (demo) {
-  const tabs = [...demo.querySelectorAll("[data-demo]")];
-  const sheet = demo.querySelector(".demo-sheet");
-  const demoImage = sheet.querySelector("img");
-  const title = demo.querySelector("[data-demo-title]");
-  const description = demo.querySelector("[data-demo-description]");
-  const link = demo.querySelector("[data-demo-link]");
-  const icon = link.querySelector(".icon");
-  const label = link.querySelector("span:last-child");
-  const modes = {
-    reading: {
-      src: "assets/styles/illustrated.webp",
-      width: 1120,
-      height: 1590,
-      alt: "Начало главы «Пустой причал» с иллюстрацией причала после отлива",
-      href: "demo/reading.html#loc-1",
-      title: "Пустой причал",
-      description: "Откройте главу, переключите оформление и сравните кегль, поля и развороты.",
-      label: "Открыть главу в HTML",
-      glyph: "screen",
-    },
-    print: {
-      src: "demo/print/pages/page-3.png",
-      width: 686,
-      height: 993,
-      alt: "Третья страница печатного PDF с иллюстрацией причала после отлива",
-      href: "demo/print/index.html#page-3",
-      title: "Страница 3 из 4",
-      description: "Сверьте размер страницы и посмотрите, какие шрифты встроены в PDF.",
-      label: "Открыть макет",
-      glyph: "print",
-    },
-  };
-
-  function showDemo(key) {
-    const mode = modes[key];
-    demo.dataset.mode = key;
-    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.demo === key));
-    demoImage.width = mode.width;
-    demoImage.height = mode.height;
-    demoImage.alt = mode.alt;
-    demoImage.src = mode.src;
-    sheet.href = link.href = mode.href;
-    sheet.setAttribute("aria-label", mode.label);
-    title.textContent = mode.title;
-    description.textContent = mode.description;
-    label.textContent = mode.label;
-    icon.className = `icon icon-${mode.glyph}`;
-  }
-
-  for (const tab of tabs) tab.addEventListener("click", () => showDemo(tab.dataset.demo));
-}
-
 const menu = document.querySelector(".menu-toggle");
 const masthead = document.querySelector(".masthead");
 menu.hidden = false;
@@ -205,3 +128,42 @@ if (store?.dataset.store?.startsWith("https://")) {
   product.textContent = "Открыть страницу покупки";
   store.replaceWith(product);
 }
+
+const kind = document.querySelector("#kind");
+const idea = document.querySelector("#idea");
+const promptText = document.querySelector("#install-prompt");
+const statusLine = document.querySelector("#copy-status");
+const starts = [
+  ["О девочке, которая научилась понимать язык птиц", "Уточни возраст ребёнка. Предложи героя и одну историю для чтения вслух. Сохрани внешность героев на всех рисунках."],
+  ["О двух друзьях, открывших старый кинотеатр", "Обсуди со мной место действия и героев. Предложи конфликт, развязку и первую сцену. Проверь логику событий и звучание диалогов."],
+  ["Как испечь первый хлеб дома", "Уточни, что читатель уже умеет. Разбей материал на короткие уроки с примерами и проверь факты по первоисточникам."],
+  ["Воспоминания о летних каникулах у бабушки", "Предложи несколько вопросов для интервью. Используй только подтверждённые мной имена, даты и события. Спроси разрешение на использование семейных фотографий."],
+  ["Какие главы и иллюстрации есть в моей рукописи", "Сначала спроси, где лежит копия рукописи. Сохрани оригинал и порядок глав. Не меняй текст без моего разрешения. Сверь текст в PDF с утверждённым оригиналом."],
+];
+
+function compose() {
+  const [example, direction] = starts[kind.selectedIndex];
+  idea.placeholder = "Например, " + example[0].toLowerCase() + example.slice(1);
+  promptText.textContent = `Помоги мне создать ${kind.value.toLowerCase()}. ${idea.value.trim() ? "Вот моя задумка — " + idea.value.trim() : "Спроси меня о теме книги."}
+${direction}
+
+Работай в новой папке проекта, не перезаписывай мои файлы. Объясняй всё простыми словами. Установи Intly Print Book из стабильного архива https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/print-book-layout-v1.2.1.zip
+Распакуй print-book-layout в папку навыков проекта (для Codex — .agents/skills/). Прочитай SKILL.md и references/setup.md. Выбери Python 3.10+, проверь Typst 0.15+, Poppler и Tesseract с языком eng. Согласуй со мной установку недостающих программ. Для проверки создай отдельный пример через scripts/init-book.py и собери пробный PDF через scripts/build-book.py. Проверь статус pass в report.json.
+
+После этого предложи план моей книги, покажи первую главу и вариант оформления. Согласуй со мной текст и иллюстрации до сборки. Если изображений нет, предложи описания сцен. Попроси требования типографии. Подготовь PDF и два просмотра через scripts/build-html.py с --manifest и --pdf в разных каталогах. Покажи файлы, отчёт о проверках и то, что нужно просмотреть вручную. Ничего не публикуй без меня.`;
+  statusLine.textContent = "";
+}
+kind.addEventListener("change", compose);
+idea.addEventListener("input", compose);
+compose();
+document.querySelector("[data-copy]").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(promptText.textContent);
+    statusLine.textContent = "Запрос скопирован. Вставьте его в чат Codex или Claude Code.";
+  } catch {
+    document.querySelector("#request").open = true;
+    promptText.focus();
+    window.getSelection().selectAllChildren(promptText);
+    statusLine.textContent = "Выделили запрос. Скопируйте его вручную и вставьте в чат помощника.";
+  }
+});

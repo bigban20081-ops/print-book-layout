@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Intly Print Book — скилл для вёрстки печатных книг</title>
-  <meta name="description" content="Сверстайте книгу с ИИ-агентом, полистайте развороты и проверьте PDF по требованиям типографии. Бесплатный скилл и три дополнительных макета Typst.">
-  <meta name="theme-color" content="#faf9f5">
+  <title>Intly Print Book — создайте свою книгу с ИИ</title>
+  <meta name="description" content="Полистайте сказку, рассказ и мини-руководство. Составьте запрос для ИИ и узнайте, как превратить свою идею или рукопись в книгу для печати.">
+  <meta name="theme-color" content="#fbf8f1">
   <link rel="canonical" href="https://bigban20081-ops.github.io/print-book-layout/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
-  <meta property="og:title" content="Intly Print Book — вёрстка книг с ИИ-агентом">
-  <meta property="og:description" content="Вёрстка в Typst, проверки печатного PDF и живой HTML-пример с разворотами.">
+  <meta property="og:title" content="Intly Print Book — создайте свою книгу с ИИ">
+  <meta property="og:description" content="Три иллюстрированные книги и пошаговая помощь от первой идеи до PDF.">
   <meta property="og:url" content="https://bigban20081-ops.github.io/print-book-layout/">
-  <meta property="og:image" content="https://bigban20081-ops.github.io/print-book-layout/assets/tide.webp">
-  <meta property="og:image:alt" content="Макет обложки «Линия отлива» с маяком у моря.">
+  <meta property="og:image" content="https://bigban20081-ops.github.io/print-book-layout/assets/fox-book.webp">
+  <meta property="og:image:alt" content="Лисёнок на развороте сказочной книги.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/intly.svg">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="gallery-viewer.css">
   <script src="site.js" defer></script>
+  <script src="reader.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -28,72 +29,99 @@
       <a class="wordmark" href="./"><img src="assets/intly.svg" width="39" height="36" alt="">Intly Print Book</a>
       <button type="button" class="menu-toggle" aria-controls="menu" aria-expanded="false" aria-label="Меню" hidden><span></span><span></span></button>
       <nav class="site-nav" aria-label="Разделы сайта" id="menu">
-        <a href="#features">Возможности</a>
-        <a href="#demo">Демо</a>
+        <a href="#demo">Примеры книг</a>
+        <a href="#features">Как это работает</a>
         <a href="#styles">Стили</a>
-        <a href="#license">Лицензия</a>
+        <a href="#license">Цены</a>
         <a href="#faq">Вопросы</a>
-        <a class="menu-install" href="#install">Установка</a>
+        <a class="menu-install" href="#install">Начать бесплатно</a>
       </nav>
-      <a class="button dark top-link" href="#install">Установить</a>
-
+      <a class="button dark top-link" href="#install">Начать бесплатно</a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="kicker"><span class="icon icon-edit" aria-hidden="true"></span>Скилл для книжной вёрстки</p>
-        <h1 id="hero-title">От рукописи<br>до книги</h1>
-        <p class="hero-intro">Дайте ИИ-агенту рукопись и иллюстрации. Он сверстает главы, покажет развороты и проверит PDF по требованиям типографии.</p>
+        <h1 id="hero-title">Создайте свою<br>книгу с ИИ</h1>
+        <p class="hero-intro">Начните с идеи или готовой рукописи. Составьте запрос для ИИ, чтобы написать текст, подобрать иллюстрации и собрать PDF для печати.</p>
         <div class="actions">
-          <a class="button button-primary" href="#install">Начать бесплатно</a>
-          <a class="button button-secondary" href="#demo"><span class="icon icon-book" aria-hidden="true"></span>Полистать книгу</a>
+          <a class="button button-primary" href="#install"><span class="icon icon-edit" aria-hidden="true"></span>Создать книгу</a>
+          <a class="button button-secondary" href="#demo"><span class="icon icon-book" aria-hidden="true"></span>Листать примеры</a>
         </div>
-        <a class="price-link" href="#license">Три печатных макета за <b>300 ₽</b> без подписки</a>
       </div>
-      <a class="hero-art" href="demo/reading.html#loc-1" aria-label="Открыть «Линию отлива» для чтения">
-        <img src="assets/tide.webp" width="1254" height="1254" alt="«Линия отлива». Макет обложки с маяком у моря" fetchpriority="high">
-      </a>
+      <div class="hero-art"><img src="assets/fox-book.webp" width="1310" height="793" fetchpriority="high" alt="Из раскрытой книги вырастает лес. Лисёнок в синем шарфе смотрит на воздушный шар."></div>
     </section>
 
-    <section class="features shell" id="features" aria-label="Возможности">
-      <article><span class="icon icon-layers" aria-hidden="true"></span>
-        <div><h2>Соберите главы</h2><p>Закрепите порядок глав и версии рисунков. Скилл заметит подмену файла.</p></div></article>
-      <article><span class="icon icon-book" aria-hidden="true"></span>
-        <div><h2>Полистайте развороты</h2><p>Читайте в браузере по одной странице или смотрите сразу две рядом.</p></div></article>
-      <article><span class="icon icon-check" aria-hidden="true"></span>
-        <div><h2>Проверьте PDF</h2><p>Найдите пропуски в тексте, пустые листы и подписи за границей безопасного поля.</p></div></article>
-    </section>
-
-    <section class="demo-zone" id="demo" aria-labelledby="demo-title">
-      <div class="shell demo-layout">
-        <div class="demo-caption">
-          <h2 id="demo-title">Загляните<br>внутрь книги</h2>
-          <p>Сравните главу «Пустой причал» в браузере и на печатной странице. В PDF сохраняются точные переносы и поля.</p>
-          <dl class="demo-facts">
-            <div><dt>Печатный формат</dt><dd>145 × 210 мм</dd></div>
-            <div><dt>В пробном PDF</dt><dd>4 страницы</dd></div>
-            <div><dt>Для чтения</dt><dd>5 стилей</dd></div>
-          </dl>
-          <a class="pdf" href="demo/print/book.pdf" download><span class="icon icon-download" aria-hidden="true"></span>Скачать пример PDF</a>
-          <noscript><p><a href="demo/print/index.html#page-3">Открыть печатный просмотр</a></p></noscript>
+    <section id="demo" class="library" aria-labelledby="library-title">
+      <div class="shell">
+        <div class="library-heading">
+          <h2 id="library-title">Полистайте готовые книги</h2>
+          <p>Нажмите на обложку, чтобы открыть книгу. Любую можно скачать бесплатно.</p>
         </div>
-        <div class="demo-frame" data-mode="reading">
-          <div class="demo-tabs" role="group" aria-label="Режим демонстрации">
-            <button type="button" class="demo-tab" data-demo="reading" aria-pressed="true" aria-controls="demo-board"><span class="icon icon-screen" aria-hidden="true"></span>HTML для чтения</button>
-            <button type="button" class="demo-tab" data-demo="print" aria-pressed="false" aria-controls="demo-board"><span class="icon icon-print" aria-hidden="true"></span>Печатный просмотр</button>
-          </div>
-          <div class="demo-board" id="demo-board">
-            <a class="demo-sheet" href="demo/reading.html#loc-1" aria-label="Открыть иллюстрированную главу в HTML">
-              <img src="assets/styles/illustrated.webp" width="1120" height="1590" alt="Начало главы «Пустой причал» с иллюстрацией причала после отлива" loading="lazy" decoding="async">
+        <div class="shelf">
+          <article class="volume fox">
+            <a class="read" href="books/fox/fox.pdf" data-book="fox" aria-label="Листать книгу «Лисёнок и ветер»">
+              <div class="plinth"><div class="binding"><img src="books/fox/1.webp" width="1017" height="1640" alt="Обложка книги «Лисёнок и ветер»"></div><span class="open-mark icon-book icon" aria-hidden="true"></span></div>
+              <span class="genre">Детская сказка</span>
+              <h3>Лисёнок и ветер</h3>
             </a>
-            <div class="demo-meta" aria-live="polite">
-              <h3 data-demo-title>Пустой причал</h3>
-              <p data-demo-description>Откройте главу, переключите оформление и сравните кегль, поля и развороты.</p>
-              <a class="button button-secondary" href="demo/reading.html#loc-1" data-demo-link><span class="icon icon-screen" aria-hidden="true"></span><span>Открыть главу в HTML</span></a>
-            </div>
-          </div>
+            <p>Как отправить другу письмо, если почтальон — ветер, а весь конверт помещается на кленовом листе?</p>
+            <div class="volume-actions"><button type="button" data-read="fox" aria-label="Читать «Лисёнок и ветер»"><span class="icon icon-book" aria-hidden="true"></span>Читать</button>
+            <a href="books/fox/fox.pdf" download aria-label="Скачать «Лисёнок и ветер» в PDF"><span class="icon icon-download" aria-hidden="true"></span>Скачать PDF</a></div>
+          </article>
+          <article class="volume letters">
+            <a class="read" href="books/letters/letters.pdf" data-book="letters" aria-label="Листать книгу «Письма с маяка»">
+              <div class="plinth"><div class="binding"><img src="books/letters/1.webp" width="1017" height="1640" alt="Обложка книги «Письма с маяка»"></div><span class="open-mark icon-book icon" aria-hidden="true"></span></div>
+              <span class="genre">Короткий рассказ</span>
+              <h3>Письма с маяка</h3>
+            </a>
+            <p>Лена возвращается в дом отца и находит свои старые письма. Оказывается, отец всё это время писал на обороте.</p>
+            <div class="volume-actions"><button type="button" data-read="letters" aria-label="Читать «Письма с маяка»"><span class="icon icon-book" aria-hidden="true"></span>Читать</button>
+            <a href="books/letters/letters.pdf" download aria-label="Скачать «Письма с маяка» в PDF"><span class="icon icon-download" aria-hidden="true"></span>Скачать PDF</a></div>
+          </article>
+          <article class="volume garden">
+            <a class="read" href="books/garden/garden.pdf" data-book="garden" aria-label="Листать книгу «Сад на окне»">
+              <div class="plinth"><div class="binding"><img src="books/garden/1.webp" width="1017" height="1640" alt="Обложка книги «Сад на окне»"></div><span class="open-mark icon-book icon" aria-hidden="true"></span></div>
+              <span class="genre">Практическое руководство</span>
+              <h3>Сад на окне</h3>
+            </a>
+            <p>Вырастите базилик на подоконнике. Четыре коротких урока от посева до первого завтрака со свежей зеленью.</p>
+            <div class="volume-actions"><button type="button" data-read="garden" aria-label="Читать «Сад на окне»"><span class="icon icon-book" aria-hidden="true"></span>Читать</button>
+            <a href="books/garden/garden.pdf" download aria-label="Скачать «Сад на окне» в PDF"><span class="icon icon-download" aria-hidden="true"></span>Скачать PDF</a></div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="start" id="features" aria-labelledby="start-title">
+      <div class="shell" id="install">
+        <div class="guide">
+          <h2 id="start-title">Как создать свою книгу</h2>
+          <ol>
+            <li><h3>Расскажите о задумке</h3><p>Выберите жанр и напишите пару слов о книге. Можно начать с одной фразы или взять свой черновик.</p></li>
+            <li><h3>Передайте запрос ИИ</h3><p>Скопируйте готовый запрос. Откройте пустую папку в приложении Codex или Claude Code и вставьте запрос в чат. Помощник проверит программы и предложит план.</p></li>
+            <li><h3>Прочитайте пробную главу</h3><p>Обсудите с ИИ текст, иллюстрации и оформление. Когда всё понравится, попросите собрать остальные главы и проверить PDF по требованиям типографии.</p></li>
+          </ol>
+        </div>
+        <div class="composer">
+          <h3>Ваша будущая книга</h3>
+          <p class="intro">Здесь вы подготовите запрос для Codex или Claude Code. Помощник соберёт книгу на вашем компьютере.</p>
+          <label for="kind">Что хотите создать?</label>
+          <select id="kind">
+            <option>Детскую сказку</option><option>Рассказ или роман</option>
+            <option>Практическое руководство</option><option>Семейную историю</option>
+            <option>Свою книгу по готовой рукописи</option>
+          </select>
+          <label for="idea">О чём книга?</label>
+          <textarea id="idea" maxlength="800" rows="3" placeholder="Например, о девочке, которая научилась понимать язык птиц"></textarea>
+          <p class="hint">Сайт не отправляет текст на сервер. Вы сами решаете, что передать помощнику.</p>
+          <details id="request"><summary>Посмотреть запрос</summary>
+          <pre id="install-prompt" tabindex="0"></pre></details>
+          <button type="button" class="button button-primary" data-copy="install-prompt"><span class="icon icon-copy" aria-hidden="true"></span>Скопировать запрос для ИИ</button>
+          <p id="copy-status" class="copy-status" role="status"></p>
+          <p class="hint">Intly Print Book бесплатен. У выбранного ИИ может быть свой тариф.</p>
         </div>
       </div>
     </section>
@@ -101,13 +129,13 @@
     <section class="styles shell" id="styles" aria-labelledby="styles-title">
       <div class="section-heading">
         <h2 id="styles-title">Пять стилей для чтения</h2>
-        <p>Нажмите на страницу, чтобы сравнить шрифты, интервалы и размер иллюстрации. Эти стили входят в бесплатный HTML-просмотр.</p>
+        <p>Сравните одну главу в пяти вариантах. Нажмите на страницу, чтобы рассмотреть шрифт, поля и рисунок крупнее.</p>
       </div>
       <ul class="style-grid" role="list">
         <li>
           <figure class="style-sample">
             <a class="style-sheet" href="assets/styles/literary.webp" aria-label="Увеличить образец «Классическая проза»">
-              <img src="assets/styles/literary.webp" width="1120" height="1590" alt="" loading="lazy" decoding="async">
+              <img src="assets/styles/literary.webp" width="1120" height="1590" alt="" decoding="async">
             </a>
             <figcaption>
               <strong>Классическая проза</strong>
@@ -118,7 +146,7 @@
         <li>
           <figure class="style-sample">
             <a class="style-sheet" href="assets/styles/field-guide.webp" aria-label="Увеличить образец «Практическое руководство»">
-              <img src="assets/styles/field-guide.webp" width="1120" height="1590" alt="" loading="lazy" decoding="async">
+              <img src="assets/styles/field-guide.webp" width="1120" height="1590" alt="" decoding="async">
             </a>
             <figcaption>
               <strong>Практическое руководство</strong>
@@ -129,7 +157,7 @@
         <li>
           <figure class="style-sample">
             <a class="style-sheet" href="assets/styles/scholarly.webp" aria-label="Увеличить образец «Академическое издание»">
-              <img src="assets/styles/scholarly.webp" width="1120" height="1590" alt="" loading="lazy" decoding="async">
+              <img src="assets/styles/scholarly.webp" width="1120" height="1590" alt="" decoding="async">
             </a>
             <figcaption>
               <strong>Академическое издание</strong>
@@ -140,7 +168,7 @@
         <li>
           <figure class="style-sample">
             <a class="style-sheet" href="assets/styles/children.webp" aria-label="Увеличить образец «Детская книга»">
-              <img src="assets/styles/children.webp" width="1120" height="1590" alt="" loading="lazy" decoding="async">
+              <img src="assets/styles/children.webp" width="1120" height="1590" alt="" decoding="async">
             </a>
             <figcaption>
               <strong>Детская книга</strong>
@@ -151,7 +179,7 @@
         <li>
           <figure class="style-sample">
             <a class="style-sheet" href="assets/styles/illustrated.webp" aria-label="Увеличить образец «Иллюстрированное эссе»">
-              <img src="assets/styles/illustrated.webp" width="1120" height="1590" alt="" loading="lazy" decoding="async">
+              <img src="assets/styles/illustrated.webp" width="1120" height="1590" alt="" decoding="async">
             </a>
             <figcaption>
               <strong>Иллюстрированное эссе</strong>
@@ -160,15 +188,20 @@
           </figure>
         </li>
       </ul>
+      <div class="samples">
+        <a class="button button-secondary" href="demo/reading.html#loc-1"><span class="icon icon-screen" aria-hidden="true"></span>Попробовать стили в браузере</a>
+        <a class="button button-secondary" href="demo/print/index.html#page-3"><span class="icon icon-print" aria-hidden="true"></span>Открыть печатный просмотр</a>
+        <a class="button button-secondary" href="demo/print/book.pdf" download><span class="icon icon-download" aria-hidden="true"></span>Скачать образец PDF</a>
+      </div>
     </section>
 
 
     <section class="edition" id="license" aria-labelledby="edition-title">
       <div class="shell edition-inner">
         <div class="edition-copy">
-          <p class="kicker"><span class="icon icon-print" aria-hidden="true"></span>Дополнение к бесплатному скиллу</p>
-          <h2 id="edition-title">Три макета<br>для печати</h2>
-          <p>В каждом проекте Typst есть титульная страница, оглавление и две главы. Замените текст своим, настройте шрифты и поля. В комплект входят примеры PDF и инструкция.</p>
+          <p class="kicker"><span class="icon icon-print" aria-hidden="true"></span>Дополнительные шаблоны</p>
+          <h2 id="edition-title">Три макета для печати</h2>
+          <p>Бесплатная версия уже собирает PDF. За 300 ₽ можно будет получить три дополнительных шаблона с титульной страницей, оглавлением и примерами глав. Вставьте свой текст и используйте макеты в новых книгах.</p>
           <p class="proof-description" aria-live="polite">Роман. Классический набор, римские номера глав и виньетки.</p>
           <div class="price"><strong>300 ₽</strong><span>Бессрочная лицензия<br>Один платёж за комплект</span></div>
           <p class="availability" data-store="">Продажи пока не открыты</p>
@@ -176,7 +209,7 @@
         <div class="editions">
           <div class="proof">
             <a href="assets/proofs/novel.webp" aria-label="Увеличить пример печатного макета">
-              <img width="686" height="993" loading="lazy" src="assets/proofs/novel.webp" alt="Образец печатного макета «Роман»">
+              <img width="686" height="993" src="assets/proofs/novel.webp" alt="Образец печатного макета «Роман»">
               <span class="icon icon-zoom" aria-hidden="true"></span>
             </a>
           </div>
@@ -188,36 +221,16 @@
         </div>
       </div>
     </section>
-    <section class="install shell" id="install" aria-labelledby="install-title">
-      <div class="install-caption">
-        <h2 id="install-title">Начните бесплатно</h2>
-        <p>Отправьте запрос ИИ-агенту с доступом к файлам проекта и терминалу. Он установит скилл, проверит программы и соберёт пробную книгу.</p>
-        <p class="requirements">Для сборки нужны Python&nbsp;3.10+, Typst&nbsp;0.15+, Poppler и Tesseract OCR с языком <code>eng</code>.</p>
-        <a class="button dark" href="https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/print-book-layout-v1.2.1.zip"><span class="icon icon-download" aria-hidden="true"></span>Скачать ZIP v1.2.1</a>
-        <a class="text-link" href="https://github.com/bigban20081-ops/print-book-layout/blob/main/print-book-layout/references/setup.md">Инструкция по установке программ</a>
-      </div>
-      <div class="prompt-box">
-        <div class="prompt-bar">
-          <p>Запрос для агента</p>
-          <button type="button" class="button button-secondary button-small" data-copy="install-prompt"><span class="icon icon-copy" aria-hidden="true"></span>Скопировать запрос</button>
-        </div>
-        <pre id="install-prompt" tabindex="0">Установи скилл print-book-layout в этот проект.
-Скачай стабильный ZIP
-https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/print-book-layout-v1.2.1.zip
-
-Распакуй папку print-book-layout целиком в каталог скиллов проекта. В Codex используй .agents/skills/. Прочитай SKILL.md и references/setup.md, проверь Typst, Poppler и Tesseract, выбери Python 3.10 или новее.
-
-Создай тестовый проект с помощью scripts/init-book.py. Собери PDF с помощью scripts/build-book.py и проверь статус pass в report.json. Запусти scripts/build-html.py дважды, с --manifest для чтения и с --pdf для печатного просмотра, в разные новые каталоги. Сообщи путь установки и ссылки на артефакты.</pre>
-        <p id="copy-status" class="copy-status" role="status"></p>
-      </div>
-    </section>
     <section class="faq shell" id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Частые вопросы</h2>
       <div>
-        <details><summary>Можно ли выпустить книгу бесплатно?</summary><p>Да. В открытом скилле уже есть базовый шаблон Typst, сборка PDF, проверки и оба HTML-просмотра. Скилл распространяется по <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/LICENSE">лицензии MIT</a>. У вашего ИИ-агента может быть свой тариф.</p></details>
+        <details><summary>Где появится моя книга?</summary><p>Сайт поможет составить запрос. Дальше вы работаете с ИИ-помощником, который может создавать файлы и запускать программы на компьютере. В папке проекта появятся главы, картинки, страницы для просмотра и PDF. Обычного чата без доступа к файлам для сборки недостаточно.</p></details>
+        <details><summary>Можно начать с готовой рукописи?</summary><p>Да. Сохраните копию в папку проекта и выберите вариант «Свою книгу по готовой рукописи». Попросите помощника сначала показать одну главу. Исходный файл сохраните отдельно.</p></details>
+        <details><summary>Откуда взять иллюстрации?</summary><p>Добавьте собственные рисунки или попросите ИИ составить описания сцен. Если у вашего помощника есть генератор изображений, он сможет подготовить варианты. Проверьте права на картинки перед публикацией.</p></details>
+        <details><summary>Можно ли выпустить книгу бесплатно?</summary><p>Да. Базовый шаблон, сборка PDF и проверка страниц бесплатны. Печать тиража оплачивается отдельно. Intly Print Book распространяется по <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/LICENSE">лицензии MIT</a>. У вашего ИИ-агента может быть свой тариф.</p></details>
         <details><summary>За что я заплачу 300 ₽?</summary><p>За три дополнительных макета внутренних страниц. Вы сможете менять их и выпускать свои книги без продления лицензии на купленную версию. Печать тиража и услуги ИИ-агента в цену не входят.</p></details>
         <details><summary>Нужно ли загружать рукопись на сайт?</summary><p>Нет. Сборка выполняется в вашем проекте. Доступ к тексту зависит от выбранного агента и его настроек. На этом сайте можно посмотреть демо и взять инструкцию по установке.</p></details>
-        <details><summary>Как установить скилл вручную?</summary><p>Распакуйте ZIP и поместите папку <code>print-book-layout</code> целиком в каталог скиллов агента. Для одного проекта Codex это <code>.agents/skills/</code>. Откройте <code>SKILL.md</code> и проверьте зависимости по <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/print-book-layout/references/setup.md">инструкции</a>.</p></details>
+        <details><summary>Как установить инструменты вручную?</summary><p>Для сборки нужны Python 3.10+, Typst 0.15+, Poppler и Tesseract OCR с языком eng. <a href="https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/print-book-layout-v1.2.1.zip">Скачать ZIP v1.2.1</a>. <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/print-book-layout/references/setup.md">Инструкция по установке программ</a>.</p><p>Распакуйте ZIP и поместите папку <code>print-book-layout</code> целиком в каталог скиллов агента. Для одного проекта Codex это <code>.agents/skills/</code>. Откройте <code>SKILL.md</code> и проверьте зависимости по <a href="https://github.com/bigban20081-ops/print-book-layout/blob/main/print-book-layout/references/setup.md">инструкции</a>.</p></details>
         <details><summary>Можно сразу отправить PDF в типографию?</summary><p>Сначала добавьте требования вашей типографии и эталонные тексты глав. После сборки изучите отчёт, просмотрите развороты и утвердите конкретный PDF. Цвет, переплёт и пробный оттиск согласуйте с типографией отдельно.</p></details>
       </div>
     </section>
@@ -250,6 +263,24 @@ https://github.com/bigban20081-ops/print-book-layout/releases/download/v1.2.1/pr
         <button type="button" class="button button-secondary" data-viewer-step="-1"><span class="icon icon-prev" aria-hidden="true"></span>Предыдущий</button>
         <button type="button" class="button button-secondary" data-viewer-zoom aria-pressed="false"><span class="icon icon-zoom" aria-hidden="true"></span><span data-zoom-label>Увеличить</span></button>
         <button type="button" class="button button-primary" data-viewer-step="1">Следующий<span class="icon icon-next" aria-hidden="true"></span></button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog id="reader" aria-labelledby="reader-title">
+    <div class="reader-ui">
+      <header>
+        <h2 id="reader-title"></h2>
+        <a href="#install" class="like-this">Создать похожую</a>
+        <a data-pdf download><span class="icon icon-download" aria-hidden="true"></span> PDF</a>
+        <button type="button" data-close aria-label="Закрыть книгу"><span class="icon icon-close" aria-hidden="true"></span></button>
+      </header>
+      <div class="reader-window" tabindex="0" role="region" aria-label="Страницы книги"><div class="paper"></div></div>
+      <footer>
+        <button type="button" data-prev aria-label="Назад"><span class="icon icon-prev" aria-hidden="true"></span></button>
+        <span class="position" aria-live="polite"></span>
+        <button type="button" data-next aria-label="Дальше"><span class="icon icon-next" aria-hidden="true"></span></button>
+        <button type="button" data-zoom aria-label="Увеличить" aria-pressed="false"><span class="icon icon-zoom" aria-hidden="true"></span></button>
       </footer>
     </div>
   </dialog>

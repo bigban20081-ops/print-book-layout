@@ -102,3 +102,38 @@ html:has(.style-viewer[open]) { overflow: hidden; }
 @media (max-width: 26rem) {
   .viewer-actions .icon, .viewer-close .icon { display: none; }
 }
+
+/* Read the exported pages at their original aspect ratio. */
+html:has(#reader[open]) {overflow:hidden}
+#reader {color:var(--ink);border:0;border-radius:1rem;padding:0;width:min(96vw,76rem);max-width:none;height:95dvh;max-height:none;background:var(--paper)}
+#reader::backdrop {background:#171c1bc9}
+.reader-ui {display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.reader-ui header,.reader-ui footer,.reader-ui button,.reader-ui a {display:flex;align-items:center;gap:.75rem;justify-content:center}
+.reader-ui header,.reader-ui footer {padding:.65rem 1.1rem}
+.reader-ui h2 {font-size:clamp(1.25rem,3vw,1.8rem);margin-right:auto}
+.reader-ui a,.reader-ui button {border:1px solid var(--rule);min-width:44px;height:44px;border-radius:3rem;text-decoration:none;gap:.35rem;font-weight:700}
+.reader-ui a {padding:0 1rem}
+.reader-ui button:is(:hover,:focus-visible,[aria-pressed=true]):enabled,.reader-ui a:hover {background:var(--insert)}
+.reader-ui button:disabled {opacity:.35;cursor:default}
+.reader-ui .position {min-width:6rem;text-align:center;font-weight:660}
+.reader-window {background:#ddd9ce;overflow:auto;display:flex;overscroll-behavior:contain;container-type:size;padding:1rem;touch-action:pan-y pinch-zoom}
+.reader-window.zoom {touch-action:auto}
+.paper {margin:auto;display:flex;flex:none;box-shadow:0 6px 13px #15150925,0 1px 3px #15150933}
+.paper img {width:min(100cqw,61.956cqh);height:auto;flex:none;max-width:none}
+.paper.spread img {width:min(50cqw,61.956cqh)}
+.paper.spread {position:relative}
+.paper.spread::after {pointer-events:none;content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,#2b221716 49.8%,#38260e42 50%,#2b221714 50.4%,transparent 53%)}
+.zoom .paper img {width:max(165cqw,88cqh)}
+.zoom .paper.spread img {width:max(87cqw,92cqh)}
+@media(max-width:45rem){
+  #reader {border-radius:0;width:100%;height:100dvh}
+  .reader-ui header,.reader-ui footer {padding:.55rem .7rem;gap:.5rem}
+  .reader-ui footer {padding-bottom:max(.55rem,env(safe-area-inset-bottom))}
+  .reader-window {padding:.5rem}
+  .reader-ui a {padding:0 .75rem;font-size:.86rem}
+}
+.reader-ui .like-this {font-size:.88rem;color:var(--accent)}
+@media(max-width:40rem) {
+  .reader-ui .like-this {grid-column:1/-1;grid-row:2;min-height:34px;height:auto}
+  .reader-ui header {display:grid;grid-template-columns:1fr auto auto}
+}
